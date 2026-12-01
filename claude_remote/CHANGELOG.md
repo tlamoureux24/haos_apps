@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.18
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `nginx` `1.30.8-r0` → `1.30.8-r1`
+
 ## 0.1.17
 
 - Rebuild on the current Home Assistant base image to pick up Alpine
