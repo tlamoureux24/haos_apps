@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.26
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `ffmpeg-libavcodec` `8.1.3-r0` → `8.1.4-r0`
+  - `ffmpeg-libavformat` `8.1.3-r0` → `8.1.4-r0`
+  - `ffmpeg-libavutil` `8.1.3-r0` → `8.1.4-r0`
+  - `ffmpeg-libswresample` `8.1.3-r0` → `8.1.4-r0`
+
 ## 1.1.25
 
 - Rebuild on the current Home Assistant base image to pick up Alpine
