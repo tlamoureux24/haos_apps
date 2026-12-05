@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.27
+
+- Stop pinning Chromium and ChromeDriver to an exact Alpine version. Alpine
+  only publishes the latest Chromium build, so each Chromium security update
+  removed the pinned version and blocked the image build. The App now installs
+  the current Chromium (158.0.8127.107-r0 today); later updates arrive through
+  the daily base refresh, which runs the browser tests before releasing them.
+
 ## 1.1.26
 
 - Rebuild on the current Home Assistant base image to pick up Alpine
