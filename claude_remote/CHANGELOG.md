@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22
+
+- Update Claude Code to 2.1.337.
+
 ## 0.1.21
 
 - Update Claude Code to 2.1.336.
