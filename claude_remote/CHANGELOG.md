@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.23
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `nginx` `1.30.8-r1` → `1.30.8-r2`
+
 ## 0.1.22
 
 - Update Claude Code to 2.1.337.
