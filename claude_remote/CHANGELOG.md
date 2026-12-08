@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.24
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `sqlite-libs` `3.53.4-r0` → `3.54.1-r0`
+
 ## 0.1.23
 
 - Rebuild on the current Home Assistant base image to pick up Alpine

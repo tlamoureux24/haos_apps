@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.28
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `libseccomp` `2.6.1-r0` → `2.6.2-r0`
+  - `sqlite-libs` `3.53.4-r0` → `3.54.1-r0`
+
 ## 1.1.27
 
 - Stop pinning Chromium and ChromeDriver to an exact Alpine version. Alpine
