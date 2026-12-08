@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2-1 - 2026-12-08
+
+- Update the official AdGuard Home image from 1.0.1 to 1.0.2.
+- Reset the Home Assistant package revision to 1.
+
 ## 1.0.1-1 - 2026-12-03
 
 - Update the official AdGuard Home image from 1.0.0 to 1.0.1.
