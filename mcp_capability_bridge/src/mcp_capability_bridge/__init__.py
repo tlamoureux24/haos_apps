@@ -1,3 +1,3 @@
 """MCP Capability Bridge application package."""
 
-__version__ = "1.1.28"
+__version__ = "1.1.29"

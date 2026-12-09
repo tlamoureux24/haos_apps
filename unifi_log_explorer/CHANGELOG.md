@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.15
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `libffi` `3.8.2-r0` → `3.8.3-r0`
+  - `pyc` `3.14.10-r2` → `3.14.11-r0`
+  - `python3` `3.14.10-r2` → `3.14.11-r0`
+  - `python3-ndbm` `3.14.10-r3` → `3.14.11-r0`
+  - `python3-pyc` `3.14.10-r2` → `3.14.11-r0`
+  - `python3-pycache-pyc0` `3.14.10-r2` → `3.14.11-r0`
+
 ## 1.1.14
 
 - Rebuild on the current Home Assistant base image to pick up Alpine

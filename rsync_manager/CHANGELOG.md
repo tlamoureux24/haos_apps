@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.28 - 2026-12-09
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `libffi` `3.8.2-r0` → `3.8.3-r0`
+
 ## 1.3.27 - 2026-11-28
 
 - Rebuild on the current Home Assistant base image to pick up Alpine
