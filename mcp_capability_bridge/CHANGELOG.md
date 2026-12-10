@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.30
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `dbus-libs` `1.16.2-r2` → `1.16.6-r0`
+
 ## 1.1.29
 
 - Rebuild on the current Home Assistant base image to pick up Alpine
