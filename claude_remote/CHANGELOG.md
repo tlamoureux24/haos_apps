@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.26
+
+- Update Claude Code to 2.1.341.
+
 ## 0.1.25
 
 - Rebuild on the current Home Assistant base image to pick up Alpine
