@@ -38,7 +38,9 @@ jobs:
           bash -n nginx_proxy_manager/entrypoint.sh
           python3 -m py_compile \
             nginx_proxy_manager/scripts/update_npm_version.py \
-            nginx_proxy_manager/scripts/validate.py
+            nginx_proxy_manager/scripts/validate.py \
+            nginx_proxy_manager/scripts/verify_npm_rebuild.py
+          python3 nginx_proxy_manager/scripts/verify_npm_rebuild.py --self-test
 
       - name: Read pinned versions
         id: versions

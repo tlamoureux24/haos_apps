@@ -59,6 +59,8 @@ jobs:
         id: image
         env:
           NPM_VERSION: ${{ steps.upstream.outputs.version }}
+          # Read-only use: verify_npm_rebuild.py resolves the upstream GitHub tag.
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           image="docker.io/jc21/nginx-proxy-manager"
@@ -89,8 +91,18 @@ jobs:
           else
             # A released upstream tag now points to another image. Never follow
             # it silently: it may be a legitimate rebuild or a compromised push.
-            echo "::error title=NPM ${current} tag moved::${image}:${current} moved from ${current_digest} to ${digest}. Investigate upstream before pinning the new digest manually." >&2
-            exit 1
+            # Follow it only when the registry content shows a rebuild of the
+            # same release on a new nginx-full base; anything else needs a human.
+            evidence="${RUNNER_TEMP}/npm-rebuild-evidence.json"
+            if python3 nginx_proxy_manager/scripts/verify_npm_rebuild.py \
+              "${current}" "${current_digest}" "${digest}" --evidence "${evidence}"; then
+              echo "changed=true" >>"${GITHUB_OUTPUT}"
+              echo "rebuild_evidence=${evidence}" >>"${GITHUB_OUTPUT}"
+              echo "::notice title=NPM ${current} rebuilt upstream::${image}:${current} moved from ${current_digest} to ${digest}; verified as a rebuild of the same release."
+            else
+              echo "::error title=NPM ${current} tag moved::${image}:${current} moved from ${current_digest} to ${digest} and is not a plain rebuild of the same release (see the log above). Investigate upstream before pinning the new digest manually." >&2
+              exit 1
+            fi
           fi
 
       - name: Update package version
@@ -99,9 +111,14 @@ jobs:
         env:
           NPM_VERSION: ${{ steps.upstream.outputs.version }}
           NPM_DIGEST: ${{ steps.image.outputs.digest }}
+          REBUILD_EVIDENCE: ${{ steps.image.outputs.rebuild_evidence }}
         run: |
           set -euo pipefail
-          python3 nginx_proxy_manager/scripts/update_npm_version.py "${NPM_VERSION}" "${NPM_DIGEST}"
+          rebuild=()
+          if [[ -n "${REBUILD_EVIDENCE}" ]]; then
+            rebuild=(--verified-rebuild "${REBUILD_EVIDENCE}")
+          fi
+          python3 nginx_proxy_manager/scripts/update_npm_version.py "${NPM_VERSION}" "${NPM_DIGEST}" "${rebuild[@]}"
           package="$(sed -n 's/^version: "\([^"]*\)"$/\1/p' nginx_proxy_manager/config.yaml)"
           echo "package=${package}" >>"${GITHUB_OUTPUT}"
 
@@ -113,7 +130,8 @@ jobs:
           bash -n nginx_proxy_manager/entrypoint.sh
           python3 -m py_compile \
             nginx_proxy_manager/scripts/update_npm_version.py \
-            nginx_proxy_manager/scripts/validate.py
+            nginx_proxy_manager/scripts/validate.py \
+            nginx_proxy_manager/scripts/verify_npm_rebuild.py
 
       - name: Build wrapper
         if: steps.image.outputs.changed == 'true'

@@ -144,9 +144,26 @@ Home Assistant then shows the new app version as an available update. Installing
 that update remains a voluntary action in Home Assistant.
 
 The official image is referenced by tag and digest, so a tag re-pushed upstream
-cannot change the published app. If the tag of the pinned version later points
-to a different digest, the daily workflow fails with an explicit error instead
-of following it; the new digest must then be reviewed and pinned manually.
+cannot change the published app. Upstream sometimes pushes a released tag again
+after rebuilding its `nginx-full` base image. When the tag of the pinned version
+points to a different digest, `scripts/verify_npm_rebuild.py` accepts it only if
+the registry content shows a rebuild of the same release, for both `amd64` and
+`arm64`:
+
+- the build provenance of both images names the commit of the upstream GitHub
+  tag and the same Dockerfile (an unsigned consistency check);
+- the new image starts with exactly the layers of an image published in
+  `nginxproxymanager/nginx-full`;
+- every layer NPM adds on top of that base holds the same files, with the same
+  content, mode and owner, as the pinned image; only build caches, logs and
+  package-manager state may differ;
+- the image configuration is unchanged, apart from the build date and values
+  inherited from the new base image.
+
+The workflow then pins the new digest with the next package revision and a
+changelog entry that records the evidence, and continues with the usual
+validation, smoke test and publication. In any other case it fails with an
+explicit error and the new digest must be reviewed and pinned manually.
 
 The update workflow requests only `contents: write` and `packages: write` for
 its short-lived GitHub
