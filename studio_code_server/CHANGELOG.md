@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.66
+
+- Update code-server to 4.150.0.
+- Update Codex CLI to 0.177.4.
+- Update Home Assistant CLI to 6.1.1.
+
 ## 0.1.65
 
 - Update code-server to 4.150.0.
