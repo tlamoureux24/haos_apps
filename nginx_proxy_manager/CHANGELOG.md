@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.17.1-2 - 2026-12-12
+
+- Pin the rebuilt official Nginx Proxy Manager `2.17.1` image by its multi-architecture digest `sha256:d2af7b6fd844a03d20a4db93d0ec78391d66a87d71682ea84865bbb2493ad7de`.
+- Upstream republished the `2.17.1` tag on 2026-12-10 from the same source commit `89c43f56`, on its rebuilt `nginx-full` base image. That base moves OpenResty from `1.31.8.1` to `1.31.9.1`, which includes the upstream NGINX HTTP/2 security fixes.
+
 ## 2.17.1-1 - 2026-11-19
 
 - Update the official Nginx Proxy Manager image from `2.17.0` to `2.17.1`.
