@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import pathlib
 import re
 import sys
@@ -15,7 +16,8 @@ DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 DIGEST_ARG = re.compile(r'^ARG NPM_DIGEST="(?:@(sha256:[0-9a-f]{64}))?"$', re.MULTILINE)
 
 # Exit code used when an already pinned upstream tag now resolves to another
-# image. Released tags must not change silently: this needs a human decision.
+# image. Released tags must not change silently: only a rebuild accepted by
+# verify_npm_rebuild.py (--verified-rebuild) is pinned without a human decision.
 EXIT_DIGEST_DRIFT = 3
 
 
@@ -52,13 +54,54 @@ def write_package(upstream: str, package: str, digest: str) -> None:
     (ROOT / "upstream_version").write_text(f"{upstream}\n", encoding="utf-8")
 
 
+def pin_verified_rebuild(upstream: str, current_digest: str, digest: str, evidence_path: str) -> int:
+    """Pin a moved tag that verify_npm_rebuild.py accepted as a plain rebuild."""
+    evidence = json.loads(pathlib.Path(evidence_path).read_text(encoding="utf-8"))
+    expected = {"version": upstream, "old_digest": current_digest, "new_digest": digest}
+    for key, value in expected.items():
+        if evidence.get(key) != value:
+            print(f"Rebuild evidence {key}={evidence.get(key)!r} does not match {value!r}", file=sys.stderr)
+            return 2
+
+    config = (ROOT / "config.yaml").read_text(encoding="utf-8")
+    revision = re.search(rf'^version: "{re.escape(upstream)}-(\d+)"$', config, flags=re.MULTILINE)
+    if revision is None:
+        raise RuntimeError("Cannot read the current package revision")
+    package = f"{upstream}-{int(revision.group(1)) + 1}"
+    write_package(upstream, package, digest)
+    lines = [
+        f"Pin the rebuilt official Nginx Proxy Manager `{upstream}` image by its "
+        f"multi-architecture digest `{digest}`.",
+        f"Upstream republished the `{upstream}` tag from the same source commit "
+        f"`{evidence['source_commit'][:8]}` on a rebuilt `nginx-full` base image "
+        f"(`{evidence['old_base'][:19]}` → `{evidence['new_base'][:19]}`). The update "
+        "workflow verified it automatically: same application files on amd64 and arm64, "
+        "only the base image and build caches differ.",
+    ]
+    changes = evidence.get("env_changes") or {}
+    if changes:
+        lines.append(
+            "Base image changes: "
+            + ", ".join(f"`{key}` `{before}` → `{after}`" for key, (before, after) in sorted(changes.items()))
+            + "."
+        )
+    add_changelog_entry(package, lines)
+    print(f"Pinned rebuilt NPM {upstream} to {digest}; app version {package}")
+    return 0
+
+
 def main() -> int:
-    if len(sys.argv) != 3:
-        print(f"Usage: {sys.argv[0]} VERSION sha256:DIGEST", file=sys.stderr)
+    arguments = sys.argv[1:]
+    evidence_path = None
+    if len(arguments) == 4 and arguments[2] == "--verified-rebuild":
+        evidence_path = arguments[3]
+        arguments = arguments[:2]
+    if len(arguments) != 2:
+        print(f"Usage: {sys.argv[0]} VERSION sha256:DIGEST [--verified-rebuild EVIDENCE.json]", file=sys.stderr)
         return 2
 
-    upstream = sys.argv[1].removeprefix("v")
-    digest = sys.argv[2].removeprefix("@")
+    upstream = arguments[0].removeprefix("v")
+    digest = arguments[1].removeprefix("@")
     if not SEMVER.fullmatch(upstream):
         print(f"Refusing non-stable semantic version: {upstream}", file=sys.stderr)
         return 2
@@ -81,6 +124,8 @@ def main() -> int:
         if current_digest == digest:
             print(f"NPM {upstream} is already pinned to {digest}")
             return 0
+        if current_digest and evidence_path:
+            return pin_verified_rebuild(upstream, current_digest, digest, evidence_path)
         if current_digest:
             print(
                 f"Upstream tag {upstream} moved from {current_digest} to {digest}; "

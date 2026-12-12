@@ -149,10 +149,29 @@ Home Assistant affiche ensuite la nouvelle version de l'App comme mise à jour
 disponible. Son installation reste une action volontaire dans Home Assistant.
 
 L'image officielle est référencée par son étiquette et son digest : une
-étiquette republiée en amont ne peut donc pas modifier l'App publiée. Si
-l'étiquette de la version épinglée pointe plus tard vers un autre digest, le
-workflow quotidien échoue avec une erreur explicite au lieu de la suivre ; le
-nouveau digest doit alors être examiné puis épinglé manuellement.
+étiquette republiée en amont ne peut donc pas modifier l'App publiée. L'amont
+republie parfois l'étiquette d'une version déjà sortie après avoir reconstruit
+son image de base `nginx-full`. Quand l'étiquette de la version épinglée pointe
+vers un autre digest, `scripts/verify_npm_rebuild.py` ne l'accepte que si le
+contenu du registre montre une reconstruction de la même version, pour `amd64`
+comme pour `arm64` :
+
+- la provenance de build des deux images désigne le commit de l'étiquette
+  GitHub amont et le même Dockerfile (contrôle de cohérence, non signé) ;
+- la nouvelle image commence exactement par les couches d'une image publiée
+  dans `nginxproxymanager/nginx-full` ;
+- chaque couche ajoutée par NPM au-dessus de cette base contient les mêmes
+  fichiers, avec le même contenu, les mêmes droits et le même propriétaire que
+  l'image épinglée ; seuls les caches de build, les journaux et l'état des
+  gestionnaires de paquets peuvent différer ;
+- la configuration de l'image est inchangée, hormis la date de build et les
+  valeurs héritées de la nouvelle image de base.
+
+Le workflow épingle alors le nouveau digest avec la révision de paquet
+suivante et une entrée de changelog qui en garde la preuve, puis poursuit avec
+la validation, le test HTTP et la publication habituels. Dans tous les autres
+cas, il échoue avec une erreur explicite ; le nouveau digest doit alors être
+examiné puis épinglé manuellement.
 
 Le workflow de mise à jour demande uniquement les droits `contents: write` et
 `packages: write` pour
