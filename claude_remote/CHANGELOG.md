@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.30
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `sqlite-libs` `3.54.1-r0` → `3.54.1-r1`
+
 ## 0.1.29
 
 - Update Claude Code to 2.1.348.
