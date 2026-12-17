@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.32
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `cups-libs` `2.4.19-r1` → `2.4.21-r0`
+
 ## 1.1.31
 
 - Rebuild on the current Home Assistant base image to pick up Alpine
