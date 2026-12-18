@@ -311,6 +311,45 @@ class WatcherTests(unittest.TestCase):
         self.versions["core"] = (2026, 11, 2)
         self.assertEqual(self.check(), ["✅ Faille corrigée : GHSA-test"])
 
+    def test_home_assistant_core_flaw_advises_stopping_npm(self) -> None:
+        self.npm("1.31.9", "on")
+        self.github = [{
+            "ghsa_id": "GHSA-core", "severity": "critical", "summary": "Remote code execution",
+            "published_at": self.clock().isoformat(),
+            "vulnerabilities": [
+                {"package": {"name": "Home Assistant Core"},
+                 "vulnerable_version_range": "< 2026.11.2", "patched_versions": "2026.11.2"},
+                {"package": {"name": "Home Assistant Supervisor"},
+                 "vulnerable_version_range": "< 2026.11.3", "patched_versions": "2026.11.3"},
+            ],
+        }]
+
+        def bodies() -> dict[str, str]:
+            sent = {data["title"]: data["message"] for _d, service, data in self.ha.sent if service == "gmail"}
+            self.ha.sent.clear()
+            return sent
+
+        self.watcher.check()
+        sent = bodies()
+        self.assertIn("arrête NPM pour couper l'accès depuis Internet",
+                      sent["⚠️ Faille critique dans Home Assistant Core"])
+        self.assertNotIn("arrête NPM", sent["⚠️ Faille critique dans Home Assistant Supervisor"])
+
+        self.ha.npm_state = "stopped"
+        self.watcher.check()
+        sent = bodies()
+        self.assertEqual(list(sent), ["✅ NPM arrêté : plus exposé"])
+        self.assertIn("n'est plus joignable depuis Internet", sent["✅ NPM arrêté : plus exposé"])
+
+        self.clock.advance(hours=30)  # stopped NPM: no reminder for Core, one for Supervisor
+        self.watcher.check()
+        self.assertEqual(list(bodies()), ["⏰ Rappel : faille critique dans Home Assistant Supervisor"])
+
+        self.versions["core"] = (2026, 11, 2)
+        self.watcher.check()
+        sent = bodies()
+        self.assertTrue(sent["✅ Faille corrigée : GHSA-core"].endswith("Tu peux relancer NPM."))
+
     def test_english_messages(self) -> None:
         self.watcher.text = sw.TEXT["en"]
         self.options.language = "en"

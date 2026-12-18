@@ -507,15 +507,22 @@ TEXT = {
         "mitigated_body": "Tu n'es plus exposé à {id} ({title}). La faille n'est pas encore corrigée dans NPM : "
                           "tu seras prévenu quand ce sera le cas.",
         "stopped_title": "✅ NPM arrêté : plus exposé",
-        "stopped_body": "NPM est arrêté : tu n'es plus exposé à {id} ({title}).",
+        "stopped_body": "NPM est arrêté : {id} ({title}) n'est plus joignable depuis Internet.",
         "resolved_title": "✅ Faille corrigée : {id}",
         "nginx_resolved_body": "NPM est passé à nginx {version} : {id} ({title}) est corrigée.",
         "reenable": " Tu peux réactiver {feature}.",
+        "relaunch": " Tu peux relancer NPM.",
         "ha_alert_title": "⚠️ Faille {severity} dans {component}",
         "ha_reminder_title": "⏰ Rappel : faille {severity} dans {component}",
         "ha_body": "{summary} ({id}).\nTa version {version} est touchée. Corrigé en {fixed}.\nParade : mets à jour {component}.",
         "ha_no_fix": "{summary} ({id}).\nTa version {version} est touchée et aucun correctif n'est publié.\n"
                      "Parade : si la faille est exploitable à distance, arrête NPM jusqu'au correctif.",
+        "ha_core_body": "{summary} ({id}).\nTa version {version} est touchée. Corrigé en {fixed}.\n"
+                        "Parade : mets à jour Home Assistant tout de suite ; tant que ce n'est pas fait, "
+                        "arrête NPM pour couper l'accès depuis Internet (WireGuard reste disponible).",
+        "ha_core_no_fix": "{summary} ({id}).\nTa version {version} est touchée et aucun correctif n'est publié.\n"
+                          "Parade : arrête NPM pour couper l'accès depuis Internet jusqu'au correctif "
+                          "(WireGuard reste disponible).",
         "ha_resolved_body": "{component} est en {version} : {id} ({summary}) est corrigée.",
         "android_title": "⚠️ Faille {severity} dans l'app compagnon Android",
         "android_body": "{summary} ({id}).\nCorrigé en {fixed} : vérifie que l'app Home Assistant est à jour "
@@ -548,15 +555,22 @@ TEXT = {
         "mitigated_body": "You are no longer exposed to {id} ({title}). NPM does not ship the fix yet: "
                           "you will be told when it does.",
         "stopped_title": "✅ NPM stopped: no longer exposed",
-        "stopped_body": "NPM is stopped: you are no longer exposed to {id} ({title}).",
+        "stopped_body": "NPM is stopped: {id} ({title}) can no longer be reached from the Internet.",
         "resolved_title": "✅ Vulnerability fixed: {id}",
         "nginx_resolved_body": "NPM now runs nginx {version}: {id} ({title}) is fixed.",
         "reenable": " You can turn {feature} back on.",
+        "relaunch": " You can start NPM again.",
         "ha_alert_title": "⚠️ {severity} vulnerability in {component}",
         "ha_reminder_title": "⏰ Reminder: {severity} vulnerability in {component}",
         "ha_body": "{summary} ({id}).\nYour version {version} is affected. Fixed in {fixed}.\nWorkaround: update {component}.",
         "ha_no_fix": "{summary} ({id}).\nYour version {version} is affected and no fix is published.\n"
                      "Workaround: if it can be exploited remotely, stop NPM until the fix.",
+        "ha_core_body": "{summary} ({id}).\nYour version {version} is affected. Fixed in {fixed}.\n"
+                        "Workaround: update Home Assistant now; until it is done, stop NPM to cut access "
+                        "from the Internet (WireGuard stays available).",
+        "ha_core_no_fix": "{summary} ({id}).\nYour version {version} is affected and no fix is published.\n"
+                          "Workaround: stop NPM to cut access from the Internet until the fix "
+                          "(WireGuard stays available).",
         "ha_resolved_body": "{component} is now {version}: {id} ({summary}) is fixed.",
         "android_title": "⚠️ {severity} vulnerability in the Android companion app",
         "android_body": "{summary} ({id}).\nFixed in {fixed}: check that the Home Assistant app is up to date "
@@ -703,6 +717,7 @@ class Watcher:
         }
         self.text = TEXT[options.language]
         self.outbox: list[Message] = []
+        self.npm_stopped = False  # installed and deliberately not running
 
     # ---- sources
 
@@ -853,7 +868,7 @@ class Watcher:
                     continue
                 key = f"github:{ident}:{component}"
                 label = "Android" if component == "android" else COMPONENT_LABEL[component]
-                params = {"id": ident, "summary": summary, "component": label,
+                params = {"id": ident, "summary": summary, "title": summary, "component": label,
                           "severity": SEVERITY_LABEL[self.options.language].get(severity, severity),
                           "fixed": shorten(vulnerability.get("patched_versions") or "?", 40)}
                 serious = SEVERITY_RANK.get(severity, 3) >= threshold
@@ -873,6 +888,11 @@ class Watcher:
                     continue
                 if affected and not serious:
                     params["why"] = f"severity {severity or '?'} below {self.options.min_github_severity}"
+                if affected and serious and component == "core" and self.npm_stopped:
+                    # Home Assistant is reached from the Internet through NPM:
+                    # a stopped NPM is the workaround until the update.
+                    findings.append(Finding(key, "ha", ident, False, True, mitigated_by="stopped", params=params))
+                    continue
                 findings.append(Finding(key, "ha", ident, bool(affected and serious), affected, params=params))
         return findings
 
@@ -961,6 +981,8 @@ class Watcher:
             body = text[body_key].format(**p)
             if status == "mitigated" and (record or {}).get("mitigated_by") == "feature":
                 body += text["reenable"].format(feature=(record or {}).get("feature") or p.get("feature"))
+            elif status == "mitigated" and (record or {}).get("mitigated_by") == "stopped":
+                body += text["relaunch"]
             self.queue(finding.key, text["resolved_title"].format(**p), body, urgent=False)
         new_status = "resolved" if finding.affected is False else "minor"
         if not record or record.get("status") != new_status:
@@ -979,7 +1001,8 @@ class Watcher:
             return title.format(**p), text["npm_body"].format(**p)
         title = text["ha_reminder_title" if reminder else "ha_alert_title"]
         no_fix = p.get("fixed", "?") in ("?", "N/A", "n/a") or version_tuple(p.get("fixed")) is None
-        body = text["ha_no_fix" if no_fix else "ha_body"]
+        prefix = "ha_core" if finding.key.endswith(":core") else "ha"
+        body = text[f"{prefix}_no_fix" if no_fix else f"{prefix}_body"]
         return title.format(**p), body.format(**p)
 
     # ---- NPM facts
@@ -992,10 +1015,12 @@ class Watcher:
         except SourceError as error:
             log.warning("Cannot read the NPM app state: %s (assuming it runs)", error)
             app = {"state": "started"}
+        self.npm_stopped = False
         if not app:
             log.info("Nginx Proxy Manager is not installed: nginx and NPM advisories are skipped")
             return None, False
         running = app.get("state") == "started"
+        self.npm_stopped = not running
         if not running:
             log.info("Nginx Proxy Manager is %s: it exposes nothing", app.get("state"))
         try:

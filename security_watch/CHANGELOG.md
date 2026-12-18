@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 - 2026-12-18
+
+- A serious Home Assistant Core flaw now advises updating at once and, until then, stopping Nginx Proxy Manager to cut access from the Internet (VPN still available). Before, the workaround was only "update", which leaves Home Assistant reachable through NPM until the update is done.
+- A stopped NPM counts as the workaround for Core flaws: one "NPM stopped" notice, no more reminders, and the "fixed" notice adds "you can start NPM again". The same hint is added when an nginx flaw is fixed while NPM was stopped.
+- Supervisor and OS flaws still advise the update only. The app still never stops NPM itself.
+
 ## 0.1.1 - 2026-12-18
 
 - Read the Nginx Proxy Manager state without listing the installed apps, which the Supervisor refuses to this app (HTTP 403). NPM is now looked up in the same repository as Security Watch (`/addons/self/info`, then `/addons/<prefix>_nginx_proxy_manager/info`); `npm_app_slug` still overrides it. Before, NPM always counted as running, so "NPM stopped: no longer exposed" could not be sent.
