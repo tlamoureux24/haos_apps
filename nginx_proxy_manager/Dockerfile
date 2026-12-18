@@ -4,7 +4,7 @@ ARG NPM_VERSION="2.17.1"
 ARG NPM_DIGEST="@sha256:d2af7b6fd844a03d20a4db93d0ec78391d66a87d71682ea84865bbb2493ad7de"
 FROM docker.io/jc21/nginx-proxy-manager:${NPM_VERSION}${NPM_DIGEST}
 
-ARG BUILD_VERSION="2.17.1-2"
+ARG BUILD_VERSION="2.17.1-3"
 ARG BUILD_ARCH
 
 LABEL \
@@ -17,9 +17,13 @@ LABEL \
   org.opencontainers.image.url="https://github.com/tlamoureux24/haos_apps/tree/main/nginx_proxy_manager" \
   org.opencontainers.image.licenses="MIT"
 
-COPY entrypoint.sh /usr/local/bin/ha-npm-entrypoint
+ENV HA_APP_VERSION="${BUILD_VERSION}"
 
-RUN chmod 755 /usr/local/bin/ha-npm-entrypoint \
+COPY entrypoint.sh /usr/local/bin/ha-npm-entrypoint
+COPY npm_info_loop.sh /usr/local/bin/ha-npm-info-loop
+COPY npm_info.js /usr/local/lib/ha-npm-info/npm_info.js
+
+RUN chmod 755 /usr/local/bin/ha-npm-entrypoint /usr/local/bin/ha-npm-info-loop \
   && rm -rf /etc/letsencrypt \
   && ln -s /data/letsencrypt /etc/letsencrypt
 

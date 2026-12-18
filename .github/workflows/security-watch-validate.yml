@@ -1,0 +1,57 @@
+name: Validate Security Watch App
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "security_watch/**"
+      - "!security_watch/**/*.md"
+      - ".github/workflows/security-watch-validate.yml"
+  pull_request:
+    paths:
+      - "security_watch/**"
+      - "!security_watch/**/*.md"
+      - ".github/workflows/security-watch-validate.yml"
+  # Called by the base refresh before it releases a rebuilt App.
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-watch-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate source and tests
+        run: |
+          set -euo pipefail
+          python3 security_watch/scripts/validate.py
+          bash -n security_watch/run.sh
+          python3 -m compileall -q security_watch
+          python3 -m unittest discover -s security_watch/tests -v
+
+      - name: Build and inspect amd64 image
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version: "\([^"]*\)"$/\1/p' security_watch/config.yaml)"
+          docker build --pull \
+            --build-arg BUILD_ARCH=amd64 \
+            --build-arg "BUILD_VERSION=${version}" \
+            --tag "security-watch:${version}" \
+            security_watch
+          docker run --rm --entrypoint python3 "security-watch:${version}" -c \
+            'import sys; sys.path.insert(0, "/app"); import security_watch as sw; assert sw.APP_VERSION == sys.argv[1]; assert set(sw.TEXT["fr"]) == set(sw.TEXT["en"])' \
+            "${version}"
+          docker run --rm --entrypoint /bin/sh "security-watch:${version}" -c \
+            'test "$(readlink -f /usr/bin/bashio)" = /usr/lib/bashio/bashio; test ! -e /app/tests; case "$(readlink -f /package/admin/s6-linux-init/command/s6-linux-init-hpr)" in /package/admin/s6-linux-init-[0-9]*/command/s6-linux-init-hpr) ;; *) exit 1 ;; esac'

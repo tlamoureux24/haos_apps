@@ -36,6 +36,9 @@ jobs:
           set -euo pipefail
           python3 nginx_proxy_manager/scripts/validate.py
           bash -n nginx_proxy_manager/entrypoint.sh
+          bash -n nginx_proxy_manager/npm_info_loop.sh
+          node --check nginx_proxy_manager/npm_info.js
+          node --test nginx_proxy_manager/tests/test_npm_info.js
           python3 -m py_compile \
             nginx_proxy_manager/scripts/update_npm_version.py \
             nginx_proxy_manager/scripts/validate.py \
@@ -76,9 +79,12 @@ jobs:
           }
           trap cleanup EXIT
 
+          share="${RUNNER_TEMP}/npm-share"
+          mkdir -p "${share}"
           docker run --detach \
             --name ha-npm-smoke \
             --publish 127.0.0.1:18081:81 \
+            --volume "${share}:/share" \
             "ha-npm-smoke:${APP_VERSION}"
 
           for attempt in {1..60}; do
@@ -89,6 +95,18 @@ jobs:
                 and ([.version.major, .version.minor, .version.revision] | map(tostring) | join(".")) == $version
               ' <<<"${health}" >/dev/null
               echo "NPM ${NPM_VERSION} API is healthy and ready for initial setup"
+
+              # The facts file read by Security Watch, written on demand here
+              # instead of waiting for the background loop.
+              docker exec ha-npm-smoke node /usr/local/lib/ha-npm-info/npm_info.js
+              jq --exit-status --arg version "${NPM_VERSION}" '
+                .npm_version == $version
+                and (.nginx_version | test("^[0-9]+[.][0-9]+[.][0-9]+$"))
+                and .build_error == null and .config_error == null
+                and (.modules.builtin | index("ngx_http_v2_module") != null)
+                and (.config.directives.listen | length > 0)
+              ' "${share}/security_watch/npm_info.json"
+              echo "npm_info.json is valid"
               exit 0
             fi
             if [[ "$(docker inspect --format '{{.State.Running}}' ha-npm-smoke)" != "true" ]]; then

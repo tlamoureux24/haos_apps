@@ -1,0 +1,31 @@
+configuration:
+  notify_services:
+    name: Services de notification
+    description: "Services notify à alerter, sans le préfixe notify., par exemple mobile_app_galaxy_s25 ou gmail. Les notifications du téléphone partent en priorité haute."
+  persistent_notification:
+    name: Notification Home Assistant
+    description: Crée aussi une notification dans la barre latérale de Home Assistant.
+  language:
+    name: Langue
+    description: Langue des alertes.
+  check_interval_minutes:
+    name: Intervalle de vérification (minutes)
+    description: Fréquence de lecture des avis de sécurité.
+  source_alert_minutes:
+    name: Alerte source muette (minutes)
+    description: Alerte quand une source ne répond plus depuis ce délai.
+  reminder_hours:
+    name: Intervalle de rappel (heures)
+    description: Rappelle une faille qui te touche toujours et dont la parade n'est pas appliquée.
+  min_cvss:
+    name: Score CVSS minimum
+    description: Les failles nginx et Nginx Proxy Manager sous ce score n'alertent pas. 7.0 correspond à haute ou critique.
+  min_github_severity:
+    name: Gravité Home Assistant minimum
+    description: Les avis Home Assistant sous cette gravité n'alertent pas.
+  npm_app_slug:
+    name: Slug de l'app Nginx Proxy Manager
+    description: Laisse vide pour trouver l'app Nginx Proxy Manager automatiquement.
+  log_level:
+    name: Niveau de log
+    description: Verbosité du journal de l'app.

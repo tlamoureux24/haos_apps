@@ -53,6 +53,9 @@ VERSION_FILES: dict[str, tuple[str, ...]] = {
         "config.yaml",
         "rootfs/www/index.html",
     ),
+    "security_watch": (
+        "config.yaml",
+    ),
     "unifi_autoblock": (
         "config.yaml",
         "scripts/validate.py",

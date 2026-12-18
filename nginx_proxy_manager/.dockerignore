@@ -1,3 +1,5 @@
 *
 !Dockerfile
 !entrypoint.sh
+!npm_info.js
+!npm_info_loop.sh

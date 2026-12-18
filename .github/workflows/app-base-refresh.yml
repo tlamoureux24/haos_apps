@@ -37,6 +37,7 @@ jobs:
       agent_execution_plane: ${{ steps.detect.outputs.agent_execution_plane }}
       mcp_capability_bridge: ${{ steps.detect.outputs.mcp_capability_bridge }}
       rsync_manager: ${{ steps.detect.outputs.rsync_manager }}
+      security_watch: ${{ steps.detect.outputs.security_watch }}
       unifi_autoblock: ${{ steps.detect.outputs.unifi_autoblock }}
       unifi_log_explorer: ${{ steps.detect.outputs.unifi_log_explorer }}
 
@@ -167,6 +168,11 @@ jobs:
     if: needs.detect.outputs.rsync_manager == 'true'
     uses: ./.github/workflows/rsync-manager-validate.yml
 
+  security_watch:
+    needs: detect
+    if: needs.detect.outputs.security_watch == 'true'
+    uses: ./.github/workflows/security-watch-validate.yml
+
   unifi_autoblock:
     needs: detect
     if: needs.detect.outputs.unifi_autoblock == 'true'
@@ -185,6 +191,7 @@ jobs:
       - agent_execution_plane
       - mcp_capability_bridge
       - rsync_manager
+      - security_watch
       - unifi_autoblock
       - unifi_log_explorer
     # One App failing validation must not hold back the others.
@@ -282,6 +289,7 @@ jobs:
       - agent_execution_plane
       - mcp_capability_bridge
       - rsync_manager
+      - security_watch
       - unifi_autoblock
       - unifi_log_explorer
       - release
