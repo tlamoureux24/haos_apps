@@ -25,7 +25,7 @@ configuration:
     description: Home Assistant advisories below this severity do not alert.
   npm_app_slug:
     name: Nginx Proxy Manager app slug
-    description: Leave empty to find the Nginx Proxy Manager app automatically.
+    description: Leave empty to use the Nginx Proxy Manager app installed from the same repository as this app.
   log_level:
     name: Log level
     description: App log verbosity.

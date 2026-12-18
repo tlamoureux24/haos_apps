@@ -110,6 +110,27 @@ class VersionTests(unittest.TestCase):
         self.assertFalse(sw.is_npm_cve(cve(
             "Tinyauth is a server. From 5.0.5 until 5.2.0, the endpoint trusts a header in Nginx or Nginx Proxy Manager.")))
 
+    def test_npm_slug_beside(self) -> None:
+        self.assertEqual(sw.npm_slug_beside("deb013c7_security_watch"), "deb013c7_nginx_proxy_manager")
+        self.assertEqual(sw.npm_slug_beside("local_security_watch"), "local_nginx_proxy_manager")
+        self.assertEqual(sw.npm_slug_beside(None), "")
+
+    def test_npm_app_uses_only_info_paths(self) -> None:
+        calls = []
+
+        class Recorder(sw.HomeAssistant):
+            def _call(self, method, path, body=None):
+                calls.append(path)
+                slug = "deb013c7_security_watch" if path == "/addons/self/info" else "x"
+                return {"data": {"slug": slug, "state": "stopped"}}
+
+        self.assertEqual(Recorder("t").npm_app("")["state"], "stopped")
+        self.assertEqual(calls, ["/addons/self/info", "/addons/deb013c7_nginx_proxy_manager/info"])
+        calls.clear()
+        Recorder("t").npm_app("custom_npm")
+        self.assertEqual(calls, ["/addons/custom_npm/info"])
+        self.assertTrue(all(path.endswith("/info") for path in calls))
+
     def test_best_cvss(self) -> None:
         metrics = [{"cvssV3_1": {"baseScore": 8.1}, "cvssV4_0": {"baseScore": 9.2}}]
         self.assertEqual(sw.best_cvss(metrics), 9.2)

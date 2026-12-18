@@ -84,7 +84,7 @@ renvoyé à la vérification suivante.
 | `reminder_hours` | `24` | Intervalle de rappel tant que tu es exposé. |
 | `min_cvss` | `7.0` | CVSS minimum pour nginx et NPM. |
 | `min_github_severity` | `high` | Gravité minimum des avis Home Assistant. |
-| `npm_app_slug` | vide | Slug de l'App Nginx Proxy Manager ; vide pour la trouver automatiquement. |
+| `npm_app_slug` | vide | Slug de l'App Nginx Proxy Manager ; vide pour utiliser celle installée depuis le même dépôt que cette App. |
 | `log_level` | `info` | Verbosité du journal. |
 
 L'App n'a pas de page web : tout est dans son journal, avec une ligne de bilan
@@ -92,8 +92,9 @@ par vérification et une ligne par notification.
 
 ## Permissions et confidentialité
 
-- `hassio_api` : lire les versions de Core, Supervisor et OS et l'état de l'App
-  Nginx Proxy Manager. L'App ne fait aucun autre appel au Supervisor.
+- `hassio_api` : lire les versions de Core, Supervisor et OS, son propre slug et
+  l'état de l'App Nginx Proxy Manager, uniquement par des appels `.../info`.
+  L'App ne fait aucun autre appel au Supervisor.
 - `homeassistant_api` : appeler `notify` et `persistent_notification`.
 - `/share` : en lecture seule, pour le fichier d'informations de NPM. Le profil
   AppArmor n'autorise que ce fichier.
