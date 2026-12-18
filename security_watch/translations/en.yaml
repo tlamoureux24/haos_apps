@@ -1,0 +1,31 @@
+configuration:
+  notify_services:
+    name: Notification services
+    description: "notify services to alert, without the notify. prefix, for example mobile_app_galaxy_s25 or gmail. Phone pushes are sent with high priority."
+  persistent_notification:
+    name: Home Assistant notification
+    description: Also create a notification in the Home Assistant sidebar.
+  language:
+    name: Language
+    description: Language of the alerts.
+  check_interval_minutes:
+    name: Check interval (minutes)
+    description: How often the advisories are read.
+  source_alert_minutes:
+    name: Silent source alert (minutes)
+    description: Alert when a source has not answered for this long.
+  reminder_hours:
+    name: Reminder interval (hours)
+    description: Remind of a vulnerability that still affects you and has no workaround applied.
+  min_cvss:
+    name: Minimum CVSS score
+    description: nginx and Nginx Proxy Manager vulnerabilities below this score do not alert. 7.0 means high or critical.
+  min_github_severity:
+    name: Minimum Home Assistant severity
+    description: Home Assistant advisories below this severity do not alert.
+  npm_app_slug:
+    name: Nginx Proxy Manager app slug
+    description: Leave empty to find the Nginx Proxy Manager app automatically.
+  log_level:
+    name: Log level
+    description: App log verbosity.

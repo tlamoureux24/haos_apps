@@ -209,11 +209,29 @@ Fonctionnalités principales :
 - certificats et configuration Let’s Encrypt persistés dans `/data/letsencrypt` ;
 - sauvegarde Home Assistant à froid pour garantir la cohérence de SQLite ;
 - détection, validation et préparation automatisées des nouvelles versions NPM ;
-- installation volontaire des mises à jour depuis Home Assistant.
+- installation volontaire des mises à jour depuis Home Assistant ;
+- fichier d’informations, sans valeur de configuration, pour l’App Veille sécurité.
 
 Documentation détaillée :
 
 - [Documentation française](nginx_proxy_manager/README.fr.md)
+
+#### Veille sécurité (Security Watch)
+
+App Home Assistant qui alerte quand une faille grave publiée touche l’installation, et dit quoi faire. Elle ne fait qu’alerter : elle n’arrête, ne reconfigure et ne met à jour rien.
+
+Fonctionnalités principales :
+
+- vérification horaire des avis nginx.org, des avis Home Assistant sur GitHub (Core, Supervisor, OS, app Android) et des fiches NVD de Nginx Proxy Manager ;
+- alerte nginx seulement si la version est touchée, le CVSS d’au moins 7,0 et la fonction touchée réellement utilisée par NPM (par exemple HTTP/2) ;
+- parade indiquée dans chaque alerte, rappel quotidien, puis messages « parade appliquée » et « corrigé » ;
+- alerte quand une source ne répond plus depuis une heure ;
+- notifications par services `notify` (push téléphone en priorité haute, e-mail) et notification Home Assistant, en français ou en anglais ;
+- aucun secret, aucune page web, journal horodaté.
+
+Documentation détaillée :
+
+- [Documentation française](security_watch/README.fr.md)
 
 #### Gatus
 
@@ -295,6 +313,7 @@ Pour comprendre le fonctionnement d’une App ou obtenir de l’aide, consulter 
 - [UniFi Autoblock](unifi_autoblock/README.fr.md)
 - [UniFi Log Explorer](unifi_log_explorer/README.fr.md) — exploration locale des Traffic Flows et événements CEF/Syslog
 - [Nginx Proxy Manager](nginx_proxy_manager/README.fr.md)
+- [Veille sécurité](security_watch/README.fr.md)
 - [Gatus](gatus/README.fr.md)
 - [AdGuard Home](adguard_home/README.fr.md)
 
@@ -505,11 +524,29 @@ Main features:
 - persistent certificates and Let’s Encrypt configuration in `/data/letsencrypt`;
 - cold Home Assistant backups to preserve SQLite consistency;
 - automated detection, validation, and preparation of new NPM releases;
-- intentional update installation from Home Assistant.
+- intentional update installation from Home Assistant;
+- facts file, without configuration values, for the Security Watch App.
 
 Detailed documentation:
 
 - [English documentation](nginx_proxy_manager/README.md)
+
+#### Security Watch
+
+Home Assistant App that alerts when a serious published vulnerability affects the installation, and says what to do. It only alerts: it never stops, reconfigures, or updates anything.
+
+Main features:
+
+- hourly check of nginx.org advisories, Home Assistant GitHub advisories (Core, Supervisor, OS, Android app), and NVD records for Nginx Proxy Manager;
+- nginx alerts only when the version is affected, the CVSS is at least 7.0, and NPM really uses the affected feature (for example HTTP/2);
+- workaround in every alert, daily reminder, then “workaround applied” and “fixed” notices;
+- alert when a source has not answered for one hour;
+- notifications through `notify` services (high-priority phone push, email) and a Home Assistant notification, in French or English;
+- no secret, no web page, timestamped log.
+
+Detailed documentation:
+
+- [English documentation](security_watch/README.md)
 
 #### Gatus
 
@@ -591,5 +628,6 @@ For details or help with an App, consult its English documentation first:
 - [UniFi Autoblock](unifi_autoblock/README.md)
 - [UniFi Log Explorer](unifi_log_explorer/README.md)
 - [Nginx Proxy Manager](nginx_proxy_manager/README.md)
+- [Security Watch](security_watch/README.md)
 - [Gatus](gatus/README.md)
 - [AdGuard Home](adguard_home/README.md)

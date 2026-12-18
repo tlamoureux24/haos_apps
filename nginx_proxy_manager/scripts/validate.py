@@ -73,6 +73,30 @@ def main() -> int:
     if "/data/letsencrypt" not in entrypoint or "exec /init" not in entrypoint:
         raise RuntimeError("Entrypoint no longer guarantees persistent Let's Encrypt data")
 
+    # Security Watch facts: written in the background, never blocking NPM.
+    if "/usr/local/bin/ha-npm-info-loop &" not in entrypoint:
+        raise RuntimeError("The NPM facts writer must run in the background")
+    if entrypoint.index("ha-npm-info-loop &") > entrypoint.index("exec /init"):
+        raise RuntimeError("The NPM facts writer must start before exec /init")
+    loop = (ROOT / "npm_info_loop.sh").read_text(encoding="utf-8")
+    if "npm_info.js || true" not in loop:
+        raise RuntimeError("A failed NPM facts write must never stop the loop")
+    writer = (ROOT / "npm_info.js").read_text(encoding="utf-8")
+    if '"/share/security_watch"' not in writer:
+        raise RuntimeError("npm_info.js must write in /share/security_watch")
+    if "  - type: share\n    read_only: false\n" not in config:
+        raise RuntimeError("Missing read-write /share map for npm_info.json")
+    ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    for item in ("!npm_info.js", "!npm_info_loop.sh"):
+        if item not in ignore:
+            raise RuntimeError(f"Missing {item} in .dockerignore")
+    for line in (
+        "COPY npm_info_loop.sh /usr/local/bin/ha-npm-info-loop",
+        "COPY npm_info.js /usr/local/lib/ha-npm-info/npm_info.js",
+    ):
+        if line not in dockerfile:
+            raise RuntimeError(f"Missing Dockerfile line: {line}")
+
     for filename, expected in EXPECTED_ASSETS.items():
         actual = hashlib.sha256((ROOT / filename).read_bytes()).hexdigest()
         if actual != expected:

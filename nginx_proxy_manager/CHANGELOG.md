@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.17.1-3 - 2026-12-18
+
+- Write `/share/security_watch/npm_info.json` every 5 minutes for the new Security Watch app: NPM, OpenResty and nginx versions, compiled nginx modules, and the names of the nginx features the running configuration uses (directive names, `on`/`off` switches, `listen` parameters, variable names). Directive values are never written.
+- Map Home Assistant `/share` read-write for that file only. NPM data stays in `/data`.
+- The writer runs in the background and never blocks or stops NPM. The official NPM image and its features are unchanged.
+
 ## 2.17.1-2 - 2026-12-12
 
 - Pin the rebuilt official Nginx Proxy Manager `2.17.1` image by its multi-architecture digest `sha256:d2af7b6fd844a03d20a4db93d0ec78391d66a87d71682ea84865bbb2493ad7de`.

@@ -12,7 +12,8 @@ The app adds only what the Home Assistant Supervisor needs:
 - persistent NPM data under `/data`;
 - persistent Let's Encrypt state under `/data/letsencrypt`;
 - a cold-backup policy for consistent SQLite backups;
-- automated tracking of stable upstream NPM releases.
+- automated tracking of stable upstream NPM releases;
+- a small facts file for the [Security Watch](../security_watch/README.md) app.
 
 The app version follows `<NPM version>-<package revision>`. For example,
 `2.15.1-1` contains official NPM `2.15.1` and package revision `1`.
@@ -70,6 +71,24 @@ its data, then restarts it. This keeps the SQLite database consistent.
 
 Treat Home Assistant backups as sensitive because they contain NPM credentials
 and certificate private keys.
+
+## Facts for Security Watch
+
+Every 5 minutes, the app writes `/share/security_watch/npm_info.json`. The
+[Security Watch](../security_watch/README.md) app reads it to tell whether a
+published nginx vulnerability really affects this NPM:
+
+- NPM, OpenResty and bundled nginx versions, and the compiled nginx modules;
+- the nginx features the running configuration uses: directive names, their
+  `on`/`off` switches (for example `http2 on`), `listen` parameters and
+  variable names.
+
+Directive values are never written: no certificate path, upstream address,
+header or custom snippet leaves NPM. The file is world-readable inside
+Home Assistant's `/share`, which is why it holds names only.
+
+The writer runs beside NPM and can never stop it: a failure is only logged as
+`[NPM info]`, and Security Watch then treats every feature as used.
 
 ## Initial NPM Setup
 

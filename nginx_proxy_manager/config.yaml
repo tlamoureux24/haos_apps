@@ -1,6 +1,6 @@
 name: "Nginx Proxy Manager"
 slug: "nginx_proxy_manager"
-version: "2.17.1-2"
+version: "2.17.1-3"
 description: "Official Nginx Proxy Manager packaged as a Home Assistant app"
 url: "https://github.com/tlamoureux24/haos_apps/tree/main/nginx_proxy_manager"
 image: "ghcr.io/tlamoureux24/{arch}-nginx_proxy_manager"
@@ -13,6 +13,11 @@ init: false
 apparmor: true
 backup: cold
 watchdog: "http://[HOST]:[PORT:81]/"
+# Writable only for /share/security_watch/npm_info.json, read by the Security
+# Watch app. NPM data stays in /data.
+map:
+  - type: share
+    read_only: false
 
 ports:
   80/tcp: 80

@@ -44,6 +44,13 @@ convient aux wildcards ou lorsque le port 80 ne peut pas être exposé.
 La sauvegarde est effectuée à froid : Home Assistant arrête brièvement l'App,
 copie `/data`, puis la redémarre afin de garantir la cohérence de SQLite.
 
+### Veille sécurité
+
+L'App écrit toutes les 5 minutes `/share/security_watch/npm_info.json` :
+versions de NPM et de nginx, modules compilés et noms des fonctions nginx
+utilisées (par exemple `http2 on`), jamais les valeurs. L'App Veille sécurité
+s'en sert pour savoir si une faille nginx te touche vraiment.
+
 Documentation française complète :
 [README.fr.md](https://github.com/tlamoureux24/haos_apps/blob/main/nginx_proxy_manager/README.fr.md)
 
@@ -90,6 +97,13 @@ available. DNS-01 is suitable for wildcards or when port 80 cannot be exposed.
 
 Backups are cold: Home Assistant briefly stops the app, copies `/data`, and
 restarts it to keep SQLite consistent.
+
+### Security Watch
+
+Every 5 minutes, the app writes `/share/security_watch/npm_info.json`: NPM and
+nginx versions, compiled modules and the names of the nginx features in use
+(for example `http2 on`), never their values. The Security Watch app uses it to
+tell whether an nginx vulnerability really affects you.
 
 Complete English documentation:
 [README.md](https://github.com/tlamoureux24/haos_apps/blob/main/nginx_proxy_manager/README.md)

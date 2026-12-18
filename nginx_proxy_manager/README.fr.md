@@ -14,7 +14,8 @@ Elle ajoute uniquement les éléments nécessaires au Supervisor :
 - la persistance des données NPM dans `/data` ;
 - la persistance de Let's Encrypt dans `/data/letsencrypt` ;
 - une sauvegarde à froid pour garantir la cohérence de SQLite ;
-- le suivi automatisé des versions stables officielles de NPM.
+- le suivi automatisé des versions stables officielles de NPM ;
+- un petit fichier d'informations pour l'App [Veille sécurité](../security_watch/README.fr.md).
 
 La version de l'App suit le format `<version NPM>-<révision du paquet>`. Par
 exemple, `2.15.1-1` contient NPM officiel `2.15.1`, révision d'emballage `1`.
@@ -73,6 +74,27 @@ pendant la copie puis la redémarre. Cela garantit la cohérence de SQLite.
 
 Les sauvegardes Home Assistant sont sensibles : elles contiennent les secrets
 NPM et les clés privées des certificats.
+
+## Informations pour Veille sécurité
+
+Toutes les 5 minutes, l'App écrit `/share/security_watch/npm_info.json`. L'App
+[Veille sécurité](../security_watch/README.fr.md) le lit pour savoir si une
+faille nginx publiée touche vraiment ce NPM :
+
+- les versions de NPM, d'OpenResty et du nginx embarqué, et les modules nginx
+  compilés ;
+- les fonctions nginx utilisées par la configuration en service : noms des
+  directives, leurs interrupteurs `on`/`off` (par exemple `http2 on`),
+  paramètres `listen` et noms de variables.
+
+Les valeurs des directives ne sont jamais écrites : aucun chemin de
+certificat, adresse de destination, en-tête ou bloc personnalisé ne sort de
+NPM. Le fichier est lisible par tous dans le `/share` de Home Assistant, c'est
+pourquoi il ne contient que des noms.
+
+Le script tourne à côté de NPM et ne peut jamais l'arrêter : un échec est
+seulement journalisé sous `[NPM info]`, et Veille sécurité considère alors
+toutes les fonctions comme utilisées.
 
 ## Première configuration NPM
 
