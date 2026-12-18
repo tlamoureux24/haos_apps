@@ -50,14 +50,21 @@ iOS advisories are ignored.
 | You become exposed | Alert with the advisory, your version, the workaround and the fixed version |
 | Still exposed after 24 h | Daily reminder |
 | The workaround is applied (for example HTTP/2 unticked) | "No longer exposed", and you stay informed until the fix |
-| NPM is stopped | "No longer exposed" |
-| The fixed version is installed | "Fixed", with "you can turn HTTP/2 back on" when it applies |
+| NPM is stopped | "No longer exposed": the flaw can no longer be reached from the Internet |
+| The fixed version is installed | "Fixed", with "you can turn HTTP/2 back on" or "you can start NPM again" when it applies |
 | A source has not answered for 1 h | "Source silent": what it publishes is no longer watched |
 | The source answers again | "Source back" |
 
 When a flaw has no switch to turn off (nginx core, Home Assistant without a
 fix), the alert advises stopping Nginx Proxy Manager until the fix; a VPN to
 your home network stays available meanwhile.
+
+A serious Home Assistant **Core** flaw advises updating at once and, until
+then, stopping Nginx Proxy Manager: Home Assistant is reached from the
+Internet through NPM, so stopping it closes that access while the update
+waits. A stopped NPM counts as the workaround: reminders stop, and the "fixed"
+notice tells you to start NPM again. Supervisor and OS flaws only advise the
+update. The app never stops NPM itself.
 
 An advisory that does not affect you is only logged. Each advisory alerts once
 and its state is kept in `/data/state.json`, so a restart does not repeat

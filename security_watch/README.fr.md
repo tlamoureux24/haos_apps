@@ -51,14 +51,22 @@ version corrigée. Les avis iOS sont ignorés.
 | Tu deviens exposé | Alerte avec l'avis, ta version, la parade et la version corrigée |
 | Toujours exposé après 24 h | Rappel quotidien |
 | La parade est appliquée (par exemple HTTP/2 décoché) | « Plus exposé », et tu restes informé jusqu'au correctif |
-| NPM est arrêté | « Plus exposé » |
-| La version corrigée est installée | « Corrigé », avec « tu peux réactiver HTTP/2 » quand c'est le cas |
+| NPM est arrêté | « Plus exposé » : la faille n'est plus joignable depuis Internet |
+| La version corrigée est installée | « Corrigé », avec « tu peux réactiver HTTP/2 » ou « tu peux relancer NPM » quand c'est le cas |
 | Une source ne répond plus depuis 1 h | « Source muette » : ce qu'elle publie n'est plus surveillé |
 | La source répond de nouveau | « Source rétablie » |
 
 Quand une faille n'a pas de réglage à couper (cœur de nginx, Home Assistant
 sans correctif), l'alerte conseille d'arrêter Nginx Proxy Manager jusqu'au
 correctif ; un VPN vers la maison reste disponible en attendant.
+
+Une faille grave de Home Assistant **Core** conseille de mettre à jour tout de
+suite et, en attendant, d'arrêter Nginx Proxy Manager : Home Assistant est
+joint depuis Internet par NPM, l'arrêter coupe cet accès le temps de la mise à
+jour. NPM arrêté compte comme parade appliquée : les rappels s'arrêtent, et le
+message « corrigé » te dit de relancer NPM. Les failles du Supervisor et de
+l'OS conseillent seulement la mise à jour. L'App n'arrête jamais NPM
+elle-même.
 
 Un avis qui ne te touche pas est seulement journalisé. Chaque avis n'alerte
 qu'une fois et son état est gardé dans `/data/state.json` : un redémarrage ne
