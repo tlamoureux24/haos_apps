@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-18
+
+- Read the Nginx Proxy Manager state without listing the installed apps, which the Supervisor refuses to this app (HTTP 403). NPM is now looked up in the same repository as Security Watch (`/addons/self/info`, then `/addons/<prefix>_nginx_proxy_manager/info`); `npm_app_slug` still overrides it. Before, NPM always counted as running, so "NPM stopped: no longer exposed" could not be sent.
+
 ## 0.1.0 - 2026-12-18
 
 - First version. Alert only: the app never stops, reconfigures or updates anything.

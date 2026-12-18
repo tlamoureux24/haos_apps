@@ -25,7 +25,7 @@ configuration:
     description: Les avis Home Assistant sous cette gravité n'alertent pas.
   npm_app_slug:
     name: Slug de l'app Nginx Proxy Manager
-    description: Laisse vide pour trouver l'app Nginx Proxy Manager automatiquement.
+    description: Laisse vide pour utiliser l'app Nginx Proxy Manager installée depuis le même dépôt que cette app.
   log_level:
     name: Niveau de log
     description: Verbosité du journal de l'app.

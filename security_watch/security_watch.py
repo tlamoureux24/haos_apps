@@ -480,9 +480,11 @@ class HomeAssistant:
         return versions
 
     def npm_app(self, slug: str) -> dict[str, Any] | None:
-        if not slug:
-            apps = self.info("/addons").get("addons") or []
-            slug = next((app.get("slug") for app in apps if str(app.get("slug", "")).endswith("nginx_proxy_manager")), "")
+        """State of the Nginx Proxy Manager app. The Supervisor only lets
+        this app read ".../info" paths, not the list of installed apps: by
+        default NPM is looked up in the same repository as this app, whose
+        slugs share the repository prefix ("<prefix>_security_watch")."""
+        slug = slug or npm_slug_beside(self.info("/addons/self/info").get("slug"))
         if not slug:
             return None
         return self.info(f"/addons/{slug}/info")
@@ -1053,6 +1055,14 @@ class Watcher:
             version_text(versions.get("core")), version_text(versions.get("supervisor")),
             version_text(versions.get("os")), len(findings), ", ".join(exposed) or "none",
         )
+
+
+def npm_slug_beside(own_slug: Any) -> str:
+    """'deb013c7_security_watch' -> 'deb013c7_nginx_proxy_manager'."""
+    own = str(own_slug or "")
+    if not own.endswith("security_watch"):
+        return ""
+    return own[: -len("security_watch")] + "nginx_proxy_manager"
 
 
 def component_of(vulnerability: dict[str, Any], advisory: dict[str, Any]) -> str | None:
