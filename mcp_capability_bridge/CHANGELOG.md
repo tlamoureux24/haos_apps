@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.33
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `glib` `2.88.4-r0` → `2.88.4-r1`
+
 ## 1.1.32
 
 - Rebuild on the current Home Assistant base image to pick up Alpine
