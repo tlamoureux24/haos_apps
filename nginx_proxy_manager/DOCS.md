@@ -44,6 +44,12 @@ convient aux wildcards ou lorsque le port 80 ne peut pas être exposé.
 La sauvegarde est effectuée à froid : Home Assistant arrête brièvement l'App,
 copie `/data`, puis la redémarre afin de garantir la cohérence de SQLite.
 
+### Journaux
+
+NPM archive ses journaux d'accès et d'erreurs (`/data/logs`) chaque semaine, les
+compresse et garde 4 archives d'accès et 10 archives d'erreurs. La date de la
+dernière rotation est conservée dans `/data/logrotate`.
+
 ### Veille sécurité
 
 L'App écrit toutes les 5 minutes `/share/security_watch/npm_info.json` :
@@ -97,6 +103,12 @@ available. DNS-01 is suitable for wildcards or when port 80 cannot be exposed.
 
 Backups are cold: Home Assistant briefly stops the app, copies `/data`, and
 restarts it to keep SQLite consistent.
+
+### Logs
+
+NPM rotates its access and error logs (`/data/logs`) weekly, compresses them and
+keeps 4 access archives and 10 error archives. The date of the last rotation is
+kept in `/data/logrotate`.
 
 ### Security Watch
 

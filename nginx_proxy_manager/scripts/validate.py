@@ -73,6 +73,12 @@ def main() -> int:
     if "/data/letsencrypt" not in entrypoint or "exec /init" not in entrypoint:
         raise RuntimeError("Entrypoint no longer guarantees persistent Let's Encrypt data")
 
+    # Log rotation: the logrotate state must survive container recreation.
+    if "mkdir -p /data/logrotate" not in entrypoint:
+        raise RuntimeError("The entrypoint must create /data/logrotate")
+    if "ln -s /data/logrotate /var/lib/logrotate" not in dockerfile:
+        raise RuntimeError("The logrotate state must be kept in /data/logrotate")
+
     # Security Watch facts: written in the background, never blocking NPM.
     if "/usr/local/bin/ha-npm-info-loop &" not in entrypoint:
         raise RuntimeError("The NPM facts writer must run in the background")
