@@ -110,7 +110,7 @@ chgrp vaultwarden "${TLS_DIR}"
 chmod 0750 "${TLS_DIR}"
 current_fingerprint="$(fingerprint)"
 install_certificate \
-  || fatal "Certificate ${certfile} or key ${keyfile} is missing, expired, invalid or mismatched in the ssl folder"
+  || fatal "Certificate ${certfile} or key ${keyfile} is missing, unreadable, expired, invalid or mismatched in the ssl folder"
 
 export DOMAIN SIGNUPS_ALLOWED
 export DATA_FOLDER="${VAULT_DIR}"

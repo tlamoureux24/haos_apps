@@ -95,13 +95,25 @@ def write_options(image: str, **changes: object) -> None:
            "umask 077; cat > /data/options.json", stdin=json.dumps(options))
 
 
-def start(image: str, certs: pathlib.Path) -> None:
+def install_certificates(image: str, certs: pathlib.Path) -> None:
+    """Store the pair as Home Assistant does: owned by root, key unreadable by others.
+
+    A bind mount would keep the uid of the CI user, which the container root
+    cannot bypass without the dac_override capability that the App never gets.
+    """
+    for name in ("fullchain.pem", "privkey.pem"):
+        engine("run", "--rm", "--interactive", "--volume", f"{NAME}-ssl:/ssl",
+               "--entrypoint", "sh", image, "-c", f"umask 077; cat > /ssl/{name}",
+               stdin=(certs / name).read_text(encoding="ascii"))
+
+
+def start(image: str) -> None:
     engine("rm", "--force", NAME, check=False)
     engine("run", "--detach", "--name", NAME, "--publish", f"127.0.0.1:{PORT}:7277",
            "--cap-drop", "ALL", "--cap-add", "CHOWN", "--cap-add", "KILL",
            "--cap-add", "SETGID", "--cap-add", "SETUID", "--tmpfs", "/tmp",
            "--env", "CERT_CHECK_SECONDS=5", "--volume", f"{NAME}:/data",
-           "--volume", f"{certs}:/ssl:ro,z", image)
+           "--volume", f"{NAME}-ssl:/ssl:ro", image)
     wait_alive()
 
 
@@ -118,13 +130,13 @@ def wait_alive() -> None:
     raise RuntimeError("Vaultwarden did not become ready")
 
 
-def refused(image: str, certs: pathlib.Path) -> bool:
+def refused(image: str, reason: str) -> bool:
     result = subprocess.run(
         [ENGINE, "run", "--rm", "--name", f"{NAME}-refused", "--tmpfs", "/tmp",
-         "--volume", f"{NAME}:/data", "--volume", f"{certs}:/ssl:ro,z", image],
+         "--volume", f"{NAME}:/data", "--volume", f"{NAME}-ssl:/ssl:ro", image],
         text=True, capture_output=True, timeout=30, check=False,
     )
-    return result.returncode != 0 and "ERROR:" in result.stdout
+    return result.returncode != 0 and reason in result.stdout
 
 
 def register(email: str) -> tuple[int, str]:
@@ -167,16 +179,16 @@ def item_ids() -> list[str]:
 
 def run(new: str, old: str | None, certs: pathlib.Path) -> None:
     first_certificate = make_certificate(certs, ["-newkey", "rsa:2048"])
-    engine("volume", "create", NAME)
+    install_certificates(new, certs)
 
     write_options(new, domain="")
-    expect(refused(new, certs), "an empty domain is refused")
+    expect(refused(new, "ERROR: Set domain"), "an empty domain is refused")
     write_options(new, certfile="../data/options.json")
-    expect(refused(new, certs), "a certificate path outside ssl is refused")
+    expect(refused(new, "ERROR: certfile must be"), "a certificate path outside ssl is refused")
 
     first = old or new
     write_options(first, signups_allowed=True)
-    start(first, certs)
+    start(first)
     status, body = register(EMAIL)
     expect(status == 200, f"account creation works when enabled ({status} {body[:300]})")
     status, body = request("/api/ciphers", {
@@ -188,7 +200,7 @@ def run(new: str, old: str | None, certs: pathlib.Path) -> None:
     expect(len(before) == 1, "the vault item is synchronized")
 
     write_options(new)
-    start(new, certs)
+    start(new)
     expect(item_ids() == before,
            "account and item survive " + ("the upgrade" if old else "a restart"))
     status, _ = register("second@example.test")
@@ -215,9 +227,11 @@ def run(new: str, old: str | None, certs: pathlib.Path) -> None:
         certs, ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1"])
     new_key = (certs / "privkey.pem").read_bytes()
     (certs / "privkey.pem").write_bytes(good_key)
+    install_certificates(new, certs)
     time.sleep(12)
     expect(served_certificate() == first_certificate, "a mismatched pair is ignored")
     (certs / "privkey.pem").write_bytes(new_key)
+    install_certificates(new, certs)
     for _ in range(30):
         time.sleep(1)
         try:
@@ -240,8 +254,6 @@ def main() -> int:
         return 2
     with tempfile.TemporaryDirectory(prefix="vaultwarden-smoke-") as folder:
         certs = pathlib.Path(folder)
-        # The capability-restricted container root must be able to traverse it.
-        certs.chmod(0o755)
         try:
             run(sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else None, certs)
         except Exception:
@@ -249,7 +261,7 @@ def main() -> int:
             raise
         finally:
             engine("rm", "--force", NAME, f"{NAME}-refused", check=False)
-            engine("volume", "rm", "--force", NAME, check=False)
+            engine("volume", "rm", "--force", NAME, f"{NAME}-ssl", check=False)
     print("Vaultwarden smoke test passed")
     return 0
 
