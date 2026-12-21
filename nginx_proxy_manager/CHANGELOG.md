@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.17.1-4 - 2026-12-21
+
+- Fix log rotation: access and error logs in `/data/logs` were never rotated and grew without limit. Home Assistant recreates the container at every start, including after each cold backup, which erased the date of the last rotation, so the weekly rotation was never due. That state is now kept in `/data/logrotate`.
+- The first rotation happens about one week after this update. The official rules are unchanged: weekly rotation, compressed, 4 access logs and 10 error logs kept.
+- The official NPM image and its features are unchanged.
+
 ## 2.17.1-3 - 2026-12-18
 
 - Write `/share/security_watch/npm_info.json` every 5 minutes for the new Security Watch app: NPM, OpenResty and nginx versions, compiled nginx modules, and the names of the nginx features the running configuration uses (directive names, `on`/`off` switches, `listen` parameters, variable names). Directive values are never written.

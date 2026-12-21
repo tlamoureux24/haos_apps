@@ -107,6 +107,14 @@ jobs:
                 and (.config.directives.listen | length > 0)
               ' "${share}/security_watch/npm_info.json"
               echo "npm_info.json is valid"
+
+              # The rotation dates must be written in the persistent /data.
+              for _ in {1..15}; do
+                docker exec ha-npm-smoke test -s /data/logrotate/status && break
+                sleep 1
+              done
+              docker exec ha-npm-smoke grep -F '/data/logs/' /data/logrotate/status
+              echo "logrotate state is persistent"
               exit 0
             fi
             if [[ "$(docker inspect --format '{{.State.Running}}' ha-npm-smoke)" != "true" ]]; then
