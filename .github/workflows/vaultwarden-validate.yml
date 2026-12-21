@@ -1,0 +1,84 @@
+name: Validate Vaultwarden App
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "vaultwarden/**"
+      - "!vaultwarden/**/*.md"
+      - ".github/workflows/vaultwarden-*.yml"
+  pull_request:
+    paths:
+      - "vaultwarden/**"
+      - "!vaultwarden/**/*.md"
+      - ".github/workflows/vaultwarden-*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vaultwarden-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate metadata and scripts
+        run: |
+          set -euo pipefail
+          python3 vaultwarden/scripts/validate.py
+          sh -n vaultwarden/run.sh
+          python3 -m py_compile \
+            vaultwarden/scripts/smoke.py \
+            vaultwarden/scripts/update_vaultwarden_version.py \
+            vaultwarden/scripts/validate.py
+
+      - name: Read pinned versions
+        id: versions
+        run: |
+          set -euo pipefail
+          upstream="$(<vaultwarden/upstream_version)"
+          package="$(sed -n 's/^version: "\([^"]*\)"$/\1/p' vaultwarden/config.yaml)"
+          echo "upstream=${upstream}" >>"${GITHUB_OUTPUT}"
+          echo "package=${package}" >>"${GITHUB_OUTPUT}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Verify official multi-architecture image
+        env:
+          VAULTWARDEN_VERSION: ${{ steps.versions.outputs.upstream }}
+        run: |
+          set -euo pipefail
+          manifest="$(docker buildx imagetools inspect \
+            "docker.io/vaultwarden/server:${VAULTWARDEN_VERSION}-alpine")"
+          grep -q 'linux/amd64' <<<"${manifest}"
+          grep -q 'linux/arm64' <<<"${manifest}"
+
+      - name: Build wrapper
+        env:
+          VAULTWARDEN_VERSION: ${{ steps.versions.outputs.upstream }}
+          APP_VERSION: ${{ steps.versions.outputs.package }}
+        run: |
+          set -euo pipefail
+          docker build --pull \
+            --build-arg "VAULTWARDEN_VERSION=${VAULTWARDEN_VERSION}" \
+            --build-arg "BUILD_VERSION=${APP_VERSION}" \
+            --build-arg "BUILD_ARCH=amd64" \
+            --tag "ha-vaultwarden-smoke:${APP_VERSION}" \
+            vaultwarden
+
+      - name: Smoke-test HTTPS, accounts, persistence and certificate renewal
+        env:
+          APP_VERSION: ${{ steps.versions.outputs.package }}
+        run: >-
+          python3 vaultwarden/scripts/smoke.py
+          "ha-vaultwarden-smoke:${APP_VERSION}"

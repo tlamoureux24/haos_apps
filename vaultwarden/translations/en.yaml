@@ -1,0 +1,19 @@
+configuration:
+  domain:
+    name: Vault address
+    description: >-
+      Exact address entered in the Bitwarden apps, port included, for example
+      https://vault.example.com:7277. The certificate must cover this name.
+  certfile:
+    name: Certificate file
+    description: Full certificate chain, relative to the Home Assistant ssl folder.
+  keyfile:
+    name: Private key file
+    description: Certificate private key, relative to the Home Assistant ssl folder.
+  signups_allowed:
+    name: Allow account creation
+    description: >-
+      Enable only while creating your account, then disable it. While enabled,
+      anyone on the network can create an account.
+network:
+  7277/tcp: Web vault and Bitwarden client API (HTTPS only).

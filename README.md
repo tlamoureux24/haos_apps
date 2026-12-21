@@ -274,6 +274,21 @@ Documentation détaillée :
 
 - [Documentation française](adguard_home/README.fr.md)
 
+#### Vaultwarden
+
+App Home Assistant minimale basée sur l’image officielle Vaultwarden, un serveur de mots de passe compatible avec les applications Bitwarden, pour un usage local ou par VPN.
+
+Fonctionnalités principales :
+
+- HTTPS intégré avec un certificat du dossier `ssl`, rechargé seul après renouvellement ;
+- exécution non-root avec AppArmor, sans page d’administration ;
+- création de comptes désactivée par défaut ;
+- sauvegarde à froid et suivi automatisé des nouvelles versions officielles, avec test de mise à niveau d’un coffre existant.
+
+Documentation détaillée :
+
+- [Documentation française](vaultwarden/README.fr.md)
+
 ### Prérequis
 
 Ce dépôt est destiné aux installations Home Assistant avec Supervisor, notamment :
@@ -316,6 +331,7 @@ Pour comprendre le fonctionnement d’une App ou obtenir de l’aide, consulter 
 - [Veille sécurité](security_watch/README.fr.md)
 - [Gatus](gatus/README.fr.md)
 - [AdGuard Home](adguard_home/README.fr.md)
+- [Vaultwarden](vaultwarden/README.fr.md)
 
 ---
 
@@ -589,6 +605,21 @@ Detailed documentation:
 
 - [English documentation](adguard_home/README.md)
 
+#### Vaultwarden
+
+Minimal Home Assistant App based on the official Vaultwarden image, a password server compatible with the Bitwarden apps, for LAN or VPN use.
+
+Main features:
+
+- built-in HTTPS with a certificate from the `ssl` folder, reloaded automatically after renewal;
+- non-root execution with AppArmor and no administration page;
+- account creation disabled by default;
+- cold backups and automated tracking of new official releases, including an upgrade test of an existing vault.
+
+Detailed documentation:
+
+- [English documentation](vaultwarden/README.md)
+
 ### Requirements
 
 This repository is intended for Home Assistant installations with Supervisor, including:
@@ -631,3 +662,4 @@ For details or help with an App, consult its English documentation first:
 - [Security Watch](security_watch/README.md)
 - [Gatus](gatus/README.md)
 - [AdGuard Home](adguard_home/README.md)
+- [Vaultwarden](vaultwarden/README.md)

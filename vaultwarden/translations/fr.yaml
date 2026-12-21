@@ -1,0 +1,19 @@
+configuration:
+  domain:
+    name: Adresse du coffre
+    description: >-
+      Adresse exacte saisie dans les applications Bitwarden, port compris, par
+      exemple https://vault.example.com:7277. Le nom doit figurer dans le certificat.
+  certfile:
+    name: Fichier du certificat
+    description: Chaîne complète du certificat, relative au dossier ssl de Home Assistant.
+  keyfile:
+    name: Fichier de la clé privée
+    description: Clé privée du certificat, relative au dossier ssl de Home Assistant.
+  signups_allowed:
+    name: Autoriser la création de comptes
+    description: >-
+      À activer uniquement le temps de créer votre compte, puis à désactiver.
+      Tant que l'option est active, toute personne du réseau peut créer un compte.
+network:
+  7277/tcp: Coffre web et API des applications Bitwarden (HTTPS uniquement).

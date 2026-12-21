@@ -1,0 +1,39 @@
+name: "Vaultwarden"
+slug: "vaultwarden"
+version: "1.38.0-1"
+description: "Official Vaultwarden packaged as a Home Assistant app"
+url: "https://github.com/tlamoureux24/haos_apps/tree/main/vaultwarden"
+image: "ghcr.io/tlamoureux24/{arch}-vaultwarden"
+arch:
+  - aarch64
+  - amd64
+startup: services
+boot: auto
+init: false
+apparmor: true
+tmpfs: true
+backup: cold
+webui: "https://[HOST]:[PORT:7277]/"
+watchdog: "https://[HOST]:[PORT:7277]/alive"
+
+ports:
+  7277/tcp: 7277
+
+ports_description:
+  7277/tcp: "Web vault and Bitwarden client API (HTTPS only)"
+
+map:
+  - type: ssl
+    read_only: true
+
+options:
+  domain: ""
+  certfile: "fullchain.pem"
+  keyfile: "privkey.pem"
+  signups_allowed: false
+
+schema:
+  domain: str
+  certfile: str
+  keyfile: str
+  signups_allowed: bool

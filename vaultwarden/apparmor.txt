@@ -1,0 +1,15 @@
+#include <tunables/global>
+
+profile vaultwarden flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+  #include <abstractions/openssl>
+
+  capability chown,
+  capability kill,
+  capability setgid,
+  capability setuid,
+  file,
+  network,
+  signal,
+}
