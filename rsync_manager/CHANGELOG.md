@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.31 - 2026-12-22
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `libwbclient` `4.23.14-r0` → `4.23.15-r0`
+
 ## 1.3.30 - 2026-12-21
 
 - Rebuild on the current Home Assistant base image to pick up Alpine
