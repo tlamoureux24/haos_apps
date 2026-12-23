@@ -42,7 +42,7 @@ RUN apt-get update \
          aarch64) runtime_arch="arm64" ;; \
          *) echo "Unsupported architecture: ${BUILD_ARCH}" >&2; exit 1 ;; \
        esac \
-    && curl --fail --location --retry 5 \
+    && curl --fail --location --retry 5 --retry-all-errors \
         --output /tmp/code-server.tar.gz \
         "https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server-${CODE_SERVER_VERSION}-linux-${runtime_arch}.tar.gz" \
     && mkdir -p /usr/local/lib/code-server \
@@ -54,20 +54,20 @@ RUN apt-get update \
     && mv /usr/local/bin/codex /usr/local/bin/codex-real \
     && groupadd --gid 1000 codex \
     && useradd --uid 1000 --gid codex --home-dir /data/home --shell /bin/zsh codex \
-    && curl --fail --location --retry 5 \
+    && curl --fail --location --retry 5 --retry-all-errors \
         --output /usr/local/bin/ha \
         "https://github.com/home-assistant/cli/releases/download/${HA_CLI_VERSION}/ha_${BUILD_ARCH}" \
     && chmod 0755 /usr/local/bin/ha \
     && mkdir -p \
         "/usr/local/lib/code-server/lib/vscode/extensions/keesschollaart.vscode-home-assistant-${HOME_ASSISTANT_EXTENSION_VERSION}" \
         "/usr/local/lib/code-server/lib/vscode/extensions/redhat.vscode-yaml-${YAML_EXTENSION_VERSION}" \
-    && curl --fail --location --retry 5 \
+    && curl --fail --location --retry 5 --retry-all-errors \
         --output /tmp/home-assistant.vsix \
         "https://open-vsx.org/api/keesschollaart/vscode-home-assistant/${HOME_ASSISTANT_EXTENSION_VERSION}/file/keesschollaart.vscode-home-assistant-${HOME_ASSISTANT_EXTENSION_VERSION}.vsix" \
     && unzip -q /tmp/home-assistant.vsix 'extension/*' -d /tmp/home-assistant-extension \
     && cp -a /tmp/home-assistant-extension/extension/. \
         "/usr/local/lib/code-server/lib/vscode/extensions/keesschollaart.vscode-home-assistant-${HOME_ASSISTANT_EXTENSION_VERSION}/" \
-    && curl --fail --location --retry 5 \
+    && curl --fail --location --retry 5 --retry-all-errors \
         --output /tmp/yaml.vsix \
         "https://open-vsx.org/api/redhat/vscode-yaml/${YAML_EXTENSION_VERSION}/file/redhat.vscode-yaml-${YAML_EXTENSION_VERSION}.vsix" \
     && unzip -q /tmp/yaml.vsix 'extension/*' -d /tmp/yaml-extension \

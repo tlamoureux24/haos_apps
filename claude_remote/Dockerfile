@@ -30,7 +30,7 @@ RUN apk add --no-cache \
          aarch64) npm_arch="arm64"; sha512="${CLAUDE_CODE_SHA512_AARCH64}" ;; \
          *) echo "Unsupported architecture: ${BUILD_ARCH}" >&2; exit 1 ;; \
        esac \
-    && curl --fail --silent --show-error --location --retry 5 \
+    && curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
         --output /tmp/claude-code.tgz \
         "https://registry.npmjs.org/@anthropic-ai/claude-code-linux-${npm_arch}-musl/-/claude-code-linux-${npm_arch}-musl-${CLAUDE_CODE_VERSION}.tgz" \
     && echo "${sha512}  /tmp/claude-code.tgz" | sha512sum -c - \
