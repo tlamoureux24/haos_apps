@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JK BMS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <img src="icon.png" alt="" width="40" height="40">
+    <strong>JK BMS</strong><small id="version"></small>
+    <span id="mode" class="pill" hidden></span>
+    <span class="right">
+      <button type="button" id="language"></button>
+      <button type="button" id="theme"></button>
+    </span>
+  </header>
+  <nav id="tabs"></nav>
+  <div id="notice" role="status" hidden></div>
+  <main id="main"></main>
+</div>
+<dialog id="dialog"></dialog>
+<script src="texts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

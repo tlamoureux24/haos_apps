@@ -289,6 +289,22 @@ Documentation détaillée :
 
 - [Documentation française](vaultwarden/README.fr.md)
 
+#### JK BMS
+
+App Home Assistant qui lit les batteries à BMS JK en RS485, à travers un convertisseur réseau, et modifie leurs réglages si on l’y autorise.
+
+Fonctionnalités principales :
+
+- commutateur « Lecture seule » dans la configuration, activé par défaut et appliqué à chaque octet envoyé ;
+- mesures, réglages et commandes sous forme d’entités MQTT, un appareil par batterie et un pour le total ;
+- page Ingress en français et en anglais : cellules, réglages, commandes confirmées, journal du BMS, activité ;
+- ligne entre les BMS seulement écoutée : rien n’y est jamais émis ;
+- un seul processus, profil AppArmor strict, sans API Supervisor ni Home Assistant.
+
+Documentation détaillée :
+
+- [Documentation française](jk_bms/README.fr.md)
+
 ### Prérequis
 
 Ce dépôt est destiné aux installations Home Assistant avec Supervisor, notamment :
@@ -332,6 +348,7 @@ Pour comprendre le fonctionnement d’une App ou obtenir de l’aide, consulter 
 - [Gatus](gatus/README.fr.md)
 - [AdGuard Home](adguard_home/README.fr.md)
 - [Vaultwarden](vaultwarden/README.fr.md)
+- [JK BMS](jk_bms/README.fr.md)
 
 ---
 
@@ -620,6 +637,22 @@ Detailed documentation:
 
 - [English documentation](vaultwarden/README.md)
 
+#### JK BMS
+
+Home Assistant App that reads JK BMS batteries over RS485, through a network converter, and changes their settings when allowed to.
+
+Main features:
+
+- “Read only” switch in the configuration, on by default and enforced on every byte sent;
+- measurements, settings, and commands as MQTT entities, one device per battery and one for the total;
+- Ingress page in English and French: cells, settings, confirmed commands, log of the BMS, activity;
+- the line between the BMS is only listened to: nothing is ever sent on it;
+- a single process and a strict AppArmor profile, without the Supervisor or Home Assistant API.
+
+Detailed documentation:
+
+- [English documentation](jk_bms/README.md)
+
 ### Requirements
 
 This repository is intended for Home Assistant installations with Supervisor, including:
@@ -663,3 +696,4 @@ For details or help with an App, consult its English documentation first:
 - [Gatus](gatus/README.md)
 - [AdGuard Home](adguard_home/README.md)
 - [Vaultwarden](vaultwarden/README.md)
+- [JK BMS](jk_bms/README.md)

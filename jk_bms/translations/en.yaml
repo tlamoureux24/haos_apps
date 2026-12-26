@@ -1,0 +1,29 @@
+configuration:
+  read_only:
+    name: Read only
+    description: On, the app reads the batteries and can change nothing on them, neither from its page nor from Home Assistant. Off, settings and commands become available on the BMS connected directly.
+  channels:
+    name: Converter channels
+    description: One entry per RS485 channel of the network converter (transparent TCP server, 115200 baud, 8N1).
+    fields:
+      name:
+        name: Battery name
+        description: Optional. Names the device and its entities in Home Assistant, for example JK 304Ah.
+      host:
+        name: IP address
+        description: Address of this channel, for example 192.0.2.22.
+      port:
+        name: TCP port
+        description: Port of this channel, 4196 on Waveshare converters.
+      mode:
+        name: Connected to
+        description: "direct: the port of a single BMS, read and, if allowed, changed. bus: the line between the BMS, only listened to, on which nothing is ever sent."
+  update_interval:
+    name: Update interval
+    description: Seconds between two values sent to Home Assistant. Alarms are sent at once.
+  entity_language:
+    name: Language of the entities
+    description: Language of the entity names in Home Assistant. The page of the app follows the browser.
+  log_level:
+    name: Log level
+    description: Detail of the app log.

@@ -1,0 +1,73 @@
+name: Validate JK BMS App
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "jk_bms/**"
+      - "!jk_bms/**/*.md"
+      - ".github/workflows/jk-bms-validate.yml"
+  pull_request:
+    paths:
+      - "jk_bms/**"
+      - "!jk_bms/**/*.md"
+      - ".github/workflows/jk-bms-validate.yml"
+  # Called by the base refresh before it releases a rebuilt App.
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jk-bms-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: jk-bms:ci
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate source
+        run: |
+          set -euo pipefail
+          python3 jk_bms/scripts/validate.py
+          bash -n jk_bms/scripts/smoke.sh
+
+      - name: Build amd64 image
+        run: |
+          docker build --pull --build-arg BUILD_ARCH=amd64 --build-arg BUILD_VERSION=ci \
+            --tag "${IMAGE}" jk_bms
+
+      - name: Run tests against simulated BMS
+        run: |
+          docker run --rm --volume "${PWD}/jk_bms:/src:ro" --workdir /src/tests --env PYTHONPATH= \
+            --entrypoint python3 "${IMAGE}" -m unittest -v test_app
+
+  confinement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build amd64 image
+        run: |
+          docker build --pull --build-arg BUILD_ARCH=amd64 --build-arg BUILD_VERSION=ci \
+            --tag "${IMAGE}" jk_bms
+
+      - name: Load the AppArmor profile in enforce mode
+        run: |
+          set -euo pipefail
+          sudo apparmor_parser --replace --warn=all jk_bms/apparmor.txt
+          sudo grep '^jk_bms (enforce)$' /sys/kernel/security/apparmor/profiles
+
+      - name: Use the whole app under its profile
+        run: jk_bms/scripts/smoke.sh "${IMAGE}" jk_bms

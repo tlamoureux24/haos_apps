@@ -1,0 +1,44 @@
+#include <tunables/global>
+
+# Everything the app needs, and nothing else: one Python process, without any
+# shell, other program, capability or temporary file. No abstraction is
+# included, since each of them allows more than what is listed here.
+profile jk_bms flags=(attach_disconnected,mediate_deleted) {
+  # The converter, the MQTT broker, the Supervisor and the Ingress page; DNS.
+  network inet stream,
+  network inet dgram,
+
+  # Being stopped by the container engine.
+  signal (receive) peer=unconfined,
+  signal (receive) peer=runc,
+  signal (receive) peer=crun,
+
+  # Python and its libraries.
+  /usr/bin/python3.[0-9]* mr,
+  /{usr/,}lib/ld-musl-*.so.1 mr,
+  /{usr/,}lib/lib*.so* mr,
+  /usr/lib/ r,
+  /usr/lib/python3.[0-9]*/ r,
+  /usr/lib/python3.[0-9]*/** r,
+  /usr/lib/python3.[0-9]*/**.so mr,
+
+  # The app, which cannot change itself.
+  /app/ r,
+  /app/** r,
+
+  # Its options, its activity journal, and nothing more in /data.
+  /data/ r,
+  /data/options.json r,
+  /data/jk_bms.db rwk,
+  /data/jk_bms.db-journal rw,
+
+  # System files read by Python and by name resolution.
+  /etc/hosts r,
+  /etc/resolv.conf r,
+  /etc/ssl/openssl.cnf r,
+  /etc/ssl/certs/ca-certificates.crt r,
+  /usr/share/zoneinfo/** r,
+  @{PROC}/sys/vm/overcommit_memory r,
+  /dev/null rw,
+  /dev/urandom r,
+}

@@ -42,6 +42,9 @@ VERSION_FILES: dict[str, tuple[str, ...]] = {
     "claude_remote": (
         "config.yaml",
     ),
+    "jk_bms": (
+        "config.yaml",
+    ),
     "mcp_capability_bridge": (
         "config.yaml",
         "scripts/validate.py",
