@@ -84,13 +84,16 @@ done
 
 if [[ -n "${profile}" ]]; then
   echo "What the profile denied to the app:"
-  if sudo journalctl -k --since "${since}" --no-pager | grep 'apparmor="DENIED"' | grep "profile=\"${profile}\""; then
+  denied() {
+    sudo journalctl -k --since "${since}" --no-pager | grep 'apparmor="DENIED"' | grep "profile=\"${profile}\""
+  }
+  if denied; then
     exit 1
   fi
   echo "nothing"
   # and it does confine: other files, writes, programs and kinds of network are refused
   forbidden() {
-    if "${engine}" run --rm "${confined[@]}" --entrypoint /usr/bin/python3 "${image}" -c "$1" 2>"${work}/refused"; then
+    if "${engine}" run --rm "${confined[@]}" --volume "${work}/data:/data" --entrypoint /usr/bin/python3 "${image}" -c "$1" 2>"${work}/refused"; then
       echo "the profile allowed: $1"; exit 1
     fi
     grep -q 'PermissionError' "${work}/refused" || { cat "${work}/refused"; exit 1; }
@@ -104,5 +107,7 @@ if [[ -n "${profile}" ]]; then
   forbidden 'import socket; socket.socket(socket.AF_INET, socket.SOCK_RAW)'
   forbidden 'import socket; socket.socket(socket.AF_NETLINK, socket.SOCK_RAW)'
   forbidden 'import os; os.chown("/data", 1, 1)'
+  # had the kernel log not been readable, "nothing" above would have meant nothing
+  denied | grep 'name="/data/other"' >/dev/null || { echo "refusals are not in the kernel log"; exit 1; }
   echo "the profile confines the app"
 fi
