@@ -54,6 +54,8 @@ if 'PYTHONDONTWRITEBYTECODE="1"' not in dockerfile:
 # a decision, to be written here too.
 if "profile jk_bms flags=(attach_disconnected,mediate_deleted) {" not in apparmor:
     errors.append("the AppArmor profile must run in enforce mode")
+if "\nabi <abi/3.0>,\n" not in apparmor:
+    errors.append("the AppArmor profile must declare abi <abi/3.0>, or its network rules are not enforced")
 allowed = {
     "network inet stream", "network inet dgram",
     "signal (receive) peer=unconfined", "signal (receive) peer=runc", "signal (receive) peer=crun",
@@ -70,7 +72,7 @@ for rule in sorted(rules - allowed):
     errors.append(f"unexpected AppArmor rule: {rule}")
 for rule in sorted(allowed - rules):
     errors.append(f"missing AppArmor rule: {rule}")
-if re.findall(r"^\s*#include.*$", apparmor, re.MULTILINE) != ["#include <tunables/global>"]:
+if re.findall(r"^ *#?include.*$", apparmor, re.MULTILINE) != ["#include <tunables/global>"]:
     errors.append("the AppArmor profile must not include any abstraction")
 
 # Nothing but the standard library, the MQTT client and the app itself; no other program is ever started.

@@ -66,7 +66,8 @@ jobs:
       - name: Load the AppArmor profile in enforce mode
         run: |
           set -euo pipefail
-          sudo apparmor_parser --replace --warn=all jk_bms/apparmor.txt
+          sudo apparmor_parser --replace --warn=all jk_bms/apparmor.txt 2>&1 | tee parser.log
+          if grep 'not enforced' parser.log; then exit 1; fi
           sudo grep '^jk_bms (enforce)$' /sys/kernel/security/apparmor/profiles
 
       - name: Use the whole app under its profile

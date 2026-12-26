@@ -1,3 +1,7 @@
+# Without it, the profile may be compiled for an old set of features, where the
+# network rules are not enforced: any kind of socket would then be allowed.
+abi <abi/3.0>,
+
 #include <tunables/global>
 
 # Everything the app needs, and nothing else: one Python process, without any
