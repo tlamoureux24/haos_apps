@@ -13,7 +13,7 @@ def ask(path, body=None):
     data = body if body is None or isinstance(body, bytes) else json.dumps(body).encode()
     request = urllib.request.Request(APP + path, data, {"X-Requested-With": "jk-bms", "X-Remote-User-Name": "ci"})
     try:
-        with urllib.request.urlopen(request, timeout=60) as answer:
+        with urllib.request.urlopen(request, timeout=30) as answer:
             raw = answer.read()
             return answer.status, json.loads(raw) if path.startswith(("/api", "/health")) else raw
     except urllib.error.HTTPError as exc:
@@ -21,7 +21,8 @@ def ask(path, body=None):
 
 
 def until(condition):
-    for _ in range(120):
+    end = time.monotonic() + 60
+    while time.monotonic() < end:
         try:
             if found := condition():
                 return found

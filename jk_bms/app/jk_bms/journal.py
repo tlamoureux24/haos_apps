@@ -23,6 +23,10 @@ class Journal:
         self._lock = threading.Lock()
         try:
             self._db = self._open()
+        except sqlite3.OperationalError as exc:  # full disk, no permission: the file itself may well be good
+            LOGGER.error("The activity journal cannot be opened, and is kept in memory until the restart: %s", exc)
+            self._path = ":memory:"
+            self._db = self._open()
         except sqlite3.DatabaseError:  # it is only a journal: better a new one than no app
             LOGGER.warning("The activity journal was damaged: starting a new one")
             path.unlink()

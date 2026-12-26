@@ -20,10 +20,12 @@ confined=()
 
 cleanup() {
   "${engine}" logs jkbms-app 2>&1 | tail -n 40 || true
-  "${engine}" rm -f jkbms-app jkbms-mqtt jkbms-supervisor jkbms-converter >/dev/null 2>&1 || true
+  "${engine}" rm -f -v jkbms-app jkbms-mqtt jkbms-supervisor jkbms-converter >/dev/null 2>&1 || true
   "${engine}" network rm "${network}" >/dev/null 2>&1 || true
-  rm -rf "${work}" 2>/dev/null || true
+  as_root 'rm -rf /w/data /w/mqtt' || true
+  rm -rf "${work}"
 }
+as_root() { "${engine}" run --rm --volume "${work}:/w" --entrypoint sh "${image}" -c "$1"; }
 trap cleanup EXIT
 
 run() { "${engine}" run --network "${network}" "$@"; }
@@ -32,6 +34,9 @@ helper() { run --volume "${app}/tests:/tests:ro" --volume "${app}/app:/app:ro" -
 "${engine}" network create --subnet 172.30.32.0/23 "${network}" >/dev/null
 mkdir "${work}/data" "${work}/mqtt"
 chmod 755 "${work}" "${work}/mqtt"
+# In Home Assistant /data belongs to root, and the app has no capability to write elsewhere.
+touch "${work}/data/options.json"
+as_root 'chown 0:0 /w/data; chmod 755 /w/data'
 printf 'listener 1883\nallow_anonymous false\npassword_file /mosquitto/config/passwd\n' >"${work}/mqtt/mosquitto.conf"
 "${engine}" run --rm --volume "${work}/mqtt:/c" --entrypoint sh docker.io/library/eclipse-mosquitto:2 \
   -c 'mosquitto_passwd -b -c /c/passwd addons test-only 2>/dev/null; chmod 644 /c/passwd'
@@ -54,6 +59,8 @@ JSON
   started=$((started + 1))
   run -d --name jkbms-app --ip 172.30.32.30 --network-alias app "${confined[@]}" --read-only --cap-drop ALL \
     --env TZ=Europe/Paris --env SUPERVISOR_TOKEN=test-token --volume "${work}/data:/data" "${image}" >/dev/null
+  sleep 2
+  test "$("${engine}" inspect -f '{{.State.Running}}' jkbms-app)" = true
   helper --rm --ip 172.30.32.2 "${image}" /tests/visit.py "${mode}" "${started}"
   # anyone but the Ingress gateway is turned away
   helper --rm --ip 172.30.32.3 "${image}" -c \

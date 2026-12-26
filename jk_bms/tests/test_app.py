@@ -463,6 +463,16 @@ class Kept(unittest.TestCase):
             path.write_bytes(b"not a database at all, for sure" * 100)
             Journal(path).close()
 
+    def test_a_journal_that_cannot_be_opened_is_not_deleted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "jk_bms.db"
+            path.mkdir()  # whoever runs the test, this cannot be opened
+            journal = Journal(path)
+            journal.record("app", "app_started")
+            self.assertEqual(len(journal.page()["entries"]), 1)
+            journal.close()
+            self.assertTrue(path.exists())
+
 
 class Texts(unittest.TestCase):
     def test_the_page_is_wholly_in_french(self):
