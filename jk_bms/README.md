@@ -10,8 +10,11 @@ It is an independent project, not affiliated with JK (Jikong).
 
 > **Experimental.** Its reading and writing code comes from
 > [JK BMS Native Linux](https://github.com/tlamoureux24/jkbms-native-linux),
-> whose README says what was tried on real batteries. This app itself has only
-> been tested against simulated BMS so far.
+> whose README says what was tried on real batteries. With this app, only
+> reading was tried on real ones: two PB2A16S20P (firmware 15.39) through a
+> Waveshare converter, in read only mode. Measurements and settings matched
+> those read over Bluetooth. Changes, commands and firmware update were only
+> tried on simulated BMS.
 
 ## Requirements
 
