@@ -12,10 +12,11 @@ C'est un projet indépendant, sans lien avec JK (Jikong).
 > [JK BMS Native Linux](https://github.com/tlamoureux24/jkbms-native-linux),
 > dont le README dit ce qui a été essayé sur de vraies batteries. Avec cette
 > app, seule la lecture a été essayée sur de vrais BMS : deux PB2A16S20P
-> (firmware 15.39) à travers un convertisseur Waveshare, en lecture seule. Les
-> mesures et les réglages correspondaient à ceux lus en Bluetooth. Les
-> modifications, les commandes et la mise à jour du firmware n'ont été
-> essayées que sur des BMS simulés.
+> (firmware 15.39) à travers un convertisseur Waveshare, en lecture seule,
+> pendant 24 heures sans coupure visible. Les mesures et les réglages
+> correspondaient à ceux lus en Bluetooth. Il n'y a eu pendant ce temps ni
+> alarme, ni équilibrage, ni charge complète. Les modifications, les commandes
+> et la mise à jour du firmware n'ont été essayées que sur des BMS simulés.
 
 ## Prérequis
 

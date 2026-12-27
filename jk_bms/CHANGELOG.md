@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-27
+
+- The watchdog of Home Assistant no longer fills the log with `ConnectionResetError`. These errors had no effect on the measurements, but hid the useful messages.
+
 ## 0.1.0 - 2026-12-26
 
 - First version, experimental. Reads JK BMS batteries over RS485 through a network converter: measurements, settings, names, protocols and the log of the BMS.

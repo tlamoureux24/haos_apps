@@ -1,6 +1,8 @@
 """Uses the app the way Home Assistant does, from the address of the Ingress gateway. For the smoke test."""
 
 import json
+import socket
+import struct
 import sys
 import time
 import urllib.error
@@ -39,6 +41,12 @@ assert state["read_only"] is read_only
 battery = state["batteries"][0]
 for path in ("/", "/app.js", "/texts.js", "/style.css", "/icon.png", "/api/catalogue", "/health"):
     assert ask(path)[0] == 200, path
+# the watchdog hangs up without reading the answer: the log checked afterwards must not show it
+for _ in range(3):
+    with socket.create_connection(("app", 8099)) as watchdog:
+        watchdog.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        watchdog.sendall(b"GET /health HTTP/1.1\r\nHost: app\r\n\r\n")
+        watchdog.recv(1)
 now = battery["settings"]["charge_ocp"]
 change = ask("/api/change", {"battery": battery["id"], "key": "charge_ocp", "old": now, "new": now - 1})
 command = ask("/api/command", {"battery": battery["id"], "name": "set_clock"})

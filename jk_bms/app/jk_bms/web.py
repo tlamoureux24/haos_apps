@@ -7,6 +7,7 @@ import logging
 import math
 import os
 import secrets
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -281,8 +282,18 @@ class Handler(BaseHTTPRequestHandler):
             self._error(400, "invalid")
 
 
-def serve(page: Page, address: str = "0.0.0.0", port: int = PORT) -> ThreadingHTTPServer:
-    server = ThreadingHTTPServer((address, port), type("BoundHandler", (Handler,), {"page": page}))
-    server.daemon_threads = True
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address) -> None:
+        """The watchdog of Home Assistant hangs up without reading the answer: nothing to report."""
+        if isinstance(sys.exception(), (ConnectionError, TimeoutError)):
+            LOGGER.debug("HTTP connection closed by %s", client_address[0])
+        else:
+            LOGGER.exception("A request to the page failed")
+
+
+def serve(page: Page, address: str = "0.0.0.0", port: int = PORT) -> Server:
+    server = Server((address, port), type("BoundHandler", (Handler,), {"page": page}))
     threading.Thread(target=server.serve_forever, name="web", daemon=True).start()
     return server
