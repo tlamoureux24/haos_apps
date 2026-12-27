@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
+import io
 import json
 import logging
 import re
+import socket
 import struct
 import sys
 import tempfile
@@ -434,6 +437,37 @@ class Strangers(Web):
             self.assertEqual(self.ask("GET", path)[0], 403)
 
     test_change_and_refusals = test_firmware = lambda self: self.assertEqual(self.ask("POST", "/api/change", {})[0], 403)
+
+
+class Visitors(unittest.TestCase):
+    """What the page does of its connections. No battery is needed for that."""
+
+    def setUp(self):
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        self.server = web.serve(types.SimpleNamespace(allowed=None), "127.0.0.1", 0)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def test_one_who_hangs_up(self):
+        """As the watchdog of Home Assistant: it must neither fill the log nor stop the page."""
+        with self.assertLogs("jk_bms", "DEBUG") as logs, contextlib.redirect_stderr(io.StringIO()) as errors:
+            for _ in range(3):
+                with socket.create_connection(self.server.server_address) as visitor:
+                    visitor.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                    visitor.sendall(b"GET /health HTTP/1.1\r\nHost: app\r\n\r\n")
+                    self.assertTrue(visitor.recv(1))
+            until(lambda: sum("closed by 127.0.0.1" in line for line in logs.output) == 3)
+        self.assertEqual(errors.getvalue(), "")
+        self.assertFalse([r for r in logs.records if r.levelno > logging.DEBUG])
+
+    def test_real_failure_is_reported(self):
+        with self.assertLogs("jk_bms", "ERROR") as logs, contextlib.redirect_stderr(io.StringIO()):
+            with socket.create_connection(self.server.server_address) as visitor:
+                visitor.sendall(b"GET /api/state HTTP/1.1\r\nHost: app\r\n\r\n")  # this page has none
+                self.assertEqual(visitor.recv(1), b"")
+            until(lambda: logs.output)
+        self.assertIn("AttributeError", logs.output[0])
 
 
 class Kept(unittest.TestCase):
