@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import http.client
 import io
+import itertools
 import json
 import logging
 import re
@@ -303,6 +304,31 @@ class Announcing(unittest.TestCase):
         for _ in range(steps):
             publisher._tick()
         return sent
+
+    def test_the_interval(self):
+        """Each battery is read as often as asked, and every reading is sent."""
+        for asked, wanted in ((1, 1), (5, 2), (60, 2)):
+            hub = Hub(S.parse({"update_interval": asked, "channels": [{"host": "127.0.0.1", "port": 1, "mode": "direct"}]}),
+                      types.SimpleNamespace(recall=lambda *_: {}))
+            self.assertEqual([m.poll_every for m in hub._monitors], [wanted])
+        b, sent, clock = full_battery(), [], types.SimpleNamespace(monotonic=lambda: clock.now, now=0.0)
+        seen = types.SimpleNamespace(id="jkbms_x", name="JK 304Ah", battery=b)
+        publisher = mqtt.Publisher(S.parse({"update_interval": 1}),
+                                   types.SimpleNamespace(finished=0, batteries=lambda: [seen]), None)
+        publisher._client = types.SimpleNamespace(
+            publish=lambda t, p, qos, retain: t.endswith("/runtime") and sent.append(clock.now))
+        original, mqtt.time = mqtt.time, clock
+        try:
+            for step in range(6000):  # a minute, by hundredths of a second: read every 1.03 s, looked at every 0.51 s
+                clock.now = step / 100
+                if step % 103 == 0:
+                    b.runtime["voltage"], b.updated = 50 + step / 1000, clock.now + 1000
+                if step % 51 == 0:
+                    publisher._tick()
+        finally:
+            mqtt.time = original
+        self.assertGreaterEqual(len(sent), 58)
+        self.assertLess(max(q - p for p, q in itertools.pairwise(sent)), 1.6)
 
     def test_the_other_mode_is_forgotten(self):
         for read_only in (True, False):

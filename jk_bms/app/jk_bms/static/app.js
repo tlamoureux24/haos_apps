@@ -544,4 +544,4 @@ const setTheme = (theme) => { document.documentElement.dataset.theme = theme; };
 setTheme(saved("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
 $("theme").addEventListener("click", () => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; save("theme", next); setTheme(next); draw(); });
 $("language").addEventListener("click", () => { language = language === "fr" ? "en" : "fr"; save("language", language); draw(); });
-(async function loop() { if (!document.hidden) await refresh(); setTimeout(loop, 2000); })();
+(async function loop() { if (!document.hidden) await refresh(); setTimeout(loop, 1000 * (state?.every ?? 2)); })();

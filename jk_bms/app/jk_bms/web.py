@@ -18,6 +18,7 @@ from jkbms_native import changes as C
 from jkbms_native import firmware as F
 from jkbms_native import i18n
 from jkbms_native.model import Battery, bank
+from jkbms_native.monitor import POLL_EVERY
 
 from . import PRODUCT, entities as E
 from .hub import Hub, Operation, Refused, Seen
@@ -105,6 +106,7 @@ class Page:
         flash = self._flash
         return {
             "read_only": self.hub.settings.read_only, "mqtt": self.mqtt_connected(),
+            "every": min(POLL_EVERY, self.hub.settings.update_interval),
             "channels": [{"name": c.name, "address": f"{c.host}:{c.port}", "bus": c.bus, "state": state.value}
                          for c, (state, _) in zip(self.hub.settings.channels, self.hub.states, strict=True)],
             "batteries": [shown(s) for s in seen],

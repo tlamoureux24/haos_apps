@@ -96,7 +96,7 @@ class Publisher:
         self._announce_at: float | None = None
         self._sent: dict[str, str] = {}  # topic: last payload, so that nothing is repeated
         self._announced: dict[str, dict[str, dict]] = {}  # device: its components in the last discovery
-        self._runtime_at: dict[str, float] = {}
+        self._runtime_at: dict[str, tuple] = {}  # when, and which reading
         self._urgent: dict[str, tuple] = {}
         self._finished = 0
         self._thread = threading.Thread(target=self._run, name="mqtt", daemon=True)
@@ -212,12 +212,14 @@ class Publisher:
         states = E.states(found, b)
         self._publish(f"{ROOT}/{seen.id}/{E.SETTINGS}", states[E.SETTINGS])
         urgent = tuple(b.get(k) for k in ("alarms", "warnings", "charge_on", "discharge_on"))
-        if self._due(seen.id, now) or self._urgent.get(seen.id) != urgent:
-            self._runtime_at[seen.id], self._urgent[seen.id] = now, urgent
+        if self._due(seen.id, now, b.updated) or self._urgent.get(seen.id) != urgent:
+            self._runtime_at[seen.id], self._urgent[seen.id] = (now, b.updated), urgent
             self._publish(f"{ROOT}/{seen.id}/{E.RUNTIME}", states[E.RUNTIME])
 
-    def _due(self, device: str, now: float) -> bool:
-        return now - self._runtime_at.get(device, float("-inf")) >= self._settings.update_interval - TICK / 2
+    def _due(self, device: str, now: float, reading) -> bool:
+        """Only a new reading counts: sending the same one again would put off the next."""
+        at, sent = self._runtime_at.get(device, (float("-inf"), None))
+        return reading != sent and now - at >= self._settings.update_interval - TICK / 2
 
     def _announce(self, seen: Seen, found: list[E.Entity]) -> None:
         b, base = seen.battery, f"{ROOT}/{seen.id}"
@@ -283,8 +285,9 @@ class Publisher:
                        [{"topic": f"{ROOT}/status"}, {"topic": f"{base}/availability"}])
         total = bank([s.battery for s in seen]) if all(s.battery.fresh for s in seen) else None
         self._publish(f"{base}/availability", ONLINE if total else OFFLINE)
-        if total and self._due(BANK, now):
-            self._runtime_at[BANK] = now
+        reading = tuple(s.battery.updated for s in seen)
+        if total and self._due(BANK, now, reading):
+            self._runtime_at[BANK] = (now, reading)
             self._publish(f"{base}/runtime", {key: value(total) for key, _, value, _ in E.bank_entities()})
 
     # -- what Home Assistant asks for -----------------------------------------------

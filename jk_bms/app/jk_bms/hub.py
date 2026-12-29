@@ -13,7 +13,7 @@ from jkbms_native import changes as C
 from jkbms_native.firmware import Flash
 from jkbms_native.log import Log
 from jkbms_native.model import Battery, distinct
-from jkbms_native.monitor import Mode, Monitor, Request, State
+from jkbms_native.monitor import POLL_EVERY, Mode, Monitor, Request, State
 
 from .journal import Journal
 from .links import open_link
@@ -80,6 +80,8 @@ class Hub:
         self.states: list[tuple[State, str]] = [(State.WAITING, "")] * len(settings.channels)
         self._down: set[int] = set()
         self._threads: list[threading.Thread] = []
+        # Never slower than usual, for the alarms.
+        monitor_options = {"poll_every": min(POLL_EVERY, settings.update_interval)} | monitor_options
         self._monitors = [
             Monitor(
                 lambda channel=channel: opener(channel, settings.read_only),
