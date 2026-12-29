@@ -26,6 +26,7 @@ CLAIM_DELAY = 45.0
 # and the passwords.
 NOT_KEPT = (*C.SECRET, "total_runtime")
 WORKING = (State.ASKING, State.LISTENING)
+SERIOUS = (C.Outcome.BROKEN, C.Outcome.INCOMPLETE, C.Outcome.UNKNOWN)
 
 
 class Refused(Exception):
@@ -163,7 +164,7 @@ class Hub:
             return
         operation.outcome = outcome
         good = outcome in (C.Outcome.DONE, C.Outcome.ACCEPTED, C.Outcome.SENT)
-        level = "info" if good else "error" if outcome in (C.Outcome.BROKEN, C.Outcome.UNKNOWN) else "warning"
+        level = "info" if good else "error" if outcome in SERIOUS else "warning"
         event, details = describe(request)
         self.journal.record("change", event, level, operation.battery, outcome=outcome.value, by=operation.who,
                             **details)

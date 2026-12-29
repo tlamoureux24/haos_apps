@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 - 2026-12-29
+
+- Firmware update: when the BMS refused the last block of the file and never confirmed it afterwards, the app could announce a success although the end of the firmware was missing. It now says that the file is incomplete and must be installed again. Found in a trial on a simulated BMS.
+
 ## 0.1.2 - 2026-12-29
 
 - The firmware window says when an update will make the BMS lose all its settings. This always happens between 15.39 and 15.41: the first wants the heating to start above the temperature at which it stops, the second below it, and a BMS that finds one wrong setting when it starts replaces them all.

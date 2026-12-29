@@ -320,8 +320,9 @@ const OUTCOMES = {
   sent: "Sent. The BMS did not answer, which is expected when it restarts or switches off.",
   unknown: "Sent, but the BMS does not answer. Check it.",
   broken: "Interrupted: the BMS may have no working firmware. Do not use this battery before it has been checked.",
+  incomplete: "The new version is running, but the BMS did not confirm the whole file. Do not use this battery before you have installed the same file again.",
 };
-const LEVELS = { done: "good", accepted: "good", sent: "good", unknown: "critical", different: "critical", broken: "critical" };
+const LEVELS = { done: "good", accepted: "good", sent: "good", unknown: "critical", different: "critical", broken: "critical", incomplete: "critical" };
 function say(level, text) { message = text ? { level, text } : null; showNotice(); }
 function showNotice() {
   const flash = state?.flash, box = $("notice");

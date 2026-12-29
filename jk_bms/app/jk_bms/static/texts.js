@@ -23,6 +23,8 @@ const PAGE_FRENCH = {
   "Locked: the BMS does not answer any more.": "Verrouillé : le BMS ne répond plus.",
   "With this version, the BMS will lose ALL its settings: it does not accept its present heating temperatures, and replaces everything by JK's own settings for LTO cells: 40 Ah, 2.7 V per cell. Write yours down first, also unplug the CAN cable of the inverter, and put them all back before using the battery again.":
     "Avec cette version, le BMS va perdre TOUS ses réglages : il n'accepte pas ses températures de chauffage actuelles et remplace tout par les réglages de JK pour des cellules LTO : 40 Ah, 2,7 V par cellule. Notez d'abord les vôtres, débranchez aussi le câble CAN de l'onduleur, et remettez-les tous avant de réutiliser la batterie.",
+  "The new version is running, but the BMS did not confirm the whole file. Do not use this battery before you have installed the same file again.":
+    "La nouvelle version fonctionne, mais le BMS n'a pas confirmé tout le fichier. N'utilisez pas cette batterie avant d'avoir réinstallé le même fichier.",
   "Check all its settings before using the battery again.": "Vérifiez tous ses réglages avant de réutiliser la batterie.",
   "Nothing was sent: this battery is only heard on the bus, where nothing may be sent.":
     "Rien n'a été envoyé : cette batterie n'est entendue que sur le bus, où rien ne doit être émis.",

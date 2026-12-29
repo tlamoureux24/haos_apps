@@ -541,6 +541,8 @@ class Monitor:
             outcome = C.Outcome.DONE
         elif not started or version == old != new.version:
             outcome = C.Outcome.UNCHANGED
+        elif version == new.version:
+            outcome = C.Outcome.INCOMPLETE
         else:
             outcome = C.Outcome.DIFFERENT if complete else C.Outcome.BROKEN
         if len(lines) > 1:  # the session needs a connection of its own again
@@ -548,13 +550,19 @@ class Monitor:
         return outcome
 
     def _transfer(self, lines: list[Link], new: F.Firmware) -> tuple[bool, bool]:
-        """Whether the loader started, and whether it took every block."""
+        """Whether the loader started, and whether it took every block.
+
+        After the last one it may leave without being heard. That is a success,
+        unless it had refused this block: the end marks behind it could have
+        made it leave without the block.
+        """
         current, sending, tries, total = 0, 0, 0, new.blocks
+        refused = False  # the last block, at least once
         while True:
             try:
                 answer = self._control(lines[-1], BLOCK_TIMEOUT if current else LOADER_START)
                 if answer == F.CAN or (answer is None and not current) or tries >= BLOCK_TRIES:
-                    return current > 0, 0 < sending == total
+                    return current > 0, current == total and not refused and answer != F.CAN
                 if answer == F.ACK:
                     if sending == total:
                         self._on_progress(total, total)
@@ -564,6 +572,7 @@ class Monitor:
                     current = 1
                 else:
                     tries += 1
+                    refused |= answer == F.NAK and sending == total
                 # Refused again and again: perhaps it has this block, and its
                 # acknowledgement got lost. It checks the numbers itself.
                 sending = min(current + (tries % 4 == 3), total)

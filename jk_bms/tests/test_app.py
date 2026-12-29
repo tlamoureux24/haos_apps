@@ -552,6 +552,11 @@ class Texts(unittest.TestCase):
         self.assertGreater(len(used), 120)
         self.assertEqual({u for u in used if u not in french} - {"done", "EN"}, set())  # those two are not shown
 
+    def test_each_outcome_has_its_words(self):
+        code = (STATIC / "app.js").read_text(encoding="utf-8")
+        known = re.search(r"const OUTCOMES = \{(.*?)\n\};", code, re.DOTALL)[1]
+        self.assertEqual({o.value for o in C.Outcome} - set(re.findall(r"(\w+): \"", known)), set())
+
     def test_the_entities_are_wholly_in_french(self):
         names = {e.name for mode in (True, False) for e in E.entities(full_battery(), mode, "fr")}
         names |= {name for _, name, _, _ in E.bank_entities()}

@@ -243,6 +243,10 @@ FRENCH = {
     "Interrupted: the BMS may have no working firmware. Do not use this battery before it has been checked.":
         "Interrompu : le BMS n'a peut-être plus de firmware valable. N'utilise pas cette batterie avant de "
         "l'avoir vérifiée.",
+    "The new version is running, but the BMS did not confirm the whole file. Do not use this battery before you have "
+    "installed the same file again.":
+        "La nouvelle version fonctionne, mais le BMS n'a pas confirmé tout le fichier. N'utilise pas cette batterie "
+        "avant d'avoir réinstallé le même fichier.",
     # firmware window
     "This file is for another model than this BMS.": "Ce fichier est prévu pour un autre modèle que ce BMS.",
     "This file is for another hardware series than this BMS.":

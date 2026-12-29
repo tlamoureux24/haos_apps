@@ -162,6 +162,7 @@ class Outcome(enum.Enum):
     SENT = "sent"  # a command after which the board has a reason to be silent
     UNKNOWN = "unknown"  # sent, but the board could not be read again
     BROKEN = "broken"  # the firmware was only partly sent
+    INCOMPLETE = "incomplete"  # the new firmware runs, but a part of it was never confirmed
 
 
 @dataclass(frozen=True)
