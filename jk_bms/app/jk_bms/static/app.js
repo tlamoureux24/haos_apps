@@ -218,8 +218,15 @@ function settingsTable(b, rows) {
 function whyNot(b) {
   if (state.read_only) return t("Read only mode: nothing can be changed. It is turned off in the Configuration tab of the app.");
   if (!b.asked) return t("Nothing can be changed through the bus between the BMS, only on a BMS's own port.");
-  if (!b.changeable) return t("Changes need a connection set to a single BMS on its own port, open for {s} seconds with no other master heard.", { s: 20 });
-  return null;
+  return whyLocked(b);
+}
+function whyLocked(b) {
+  if (b.changeable) return null;
+  if (!b.asked) return t("Nothing can be changed through the bus between the BMS, only on a BMS's own port.");
+  if (b.locked === "soon") return t("Locked for {s} more seconds, to make sure that no other master is on this connection.", { s: b.unlocks_in });
+  if (b.locked === "master") return t("Locked: another master is asking on this channel. Unplug the link to the other BMS, then restart this app.");
+  if (b.locked === "several") return t("Locked: several BMS answer on this channel. It must lead to a single one, on its own port.");
+  return t("Locked: the BMS does not answer any more.");
 }
 
 /* ---- pages ---- */
@@ -239,6 +246,7 @@ function overview() {
 }
 function batteryPage(b) {
   const note = whyNot(b), can = mayChange(b), log = logs[b.id];
+  const locked = whyLocked(b), why = locked && el("p", { class: "muted" }, locked);
   const known = b.settings.bluetooth_password !== undefined;
   return [card([b.name, el("small", {}, freshness(b))], headline(ofBattery(b)), alarmLines(b)),
     cellsCard(b), wiresCard(b), statusCards(b),
@@ -248,11 +256,11 @@ function batteryPage(b) {
       known && el("button", { type: "button", onclick: () => togglePasswords(b) }, t(passwords[b.id] ? "Hide" : "Show the passwords")),
       settingsTable(b, names.naming)) : null,
     folded("offsets", t("Connection resistances between cells"), settingsTable(b, names.offsets)),
-    state.read_only ? null : folded("commands", t("Commands"), el("div", { class: "buttons" },
+    state.read_only ? null : folded("commands", t("Commands"), why, el("div", { class: "buttons" },
       Object.entries(names.commands).map(([name, [label, effect]]) => el("button", { type: "button", disabled: !can,
         title: t(effect), onclick: () => askCommand(b, name) }, t(label))),
       el("button", { type: "button", disabled: !can, onclick: () => askFirmware(b) }, t("Update the firmware…")))),
-    folded("log", t("Log of the BMS"), el("button", { type: "button", disabled: !b.changeable || busy, onclick: () => readLog(b) },
+    folded("log", t("Log of the BMS"), why?.cloneNode(true), el("button", { type: "button", disabled: !b.changeable || busy, onclick: () => readLog(b) },
       t("Read the log")), log && logTables(log)),
     folded("readings", t("Other readings"), pairs(names.readings.filter(([k]) => k in b.runtime || k in b.info)
       .map(([k, name, unit, decimals]) => [t(name), valueText(b.runtime[k] ?? b.info[k], unit, decimals)])))];
@@ -371,7 +379,7 @@ function problem(b, key, value) {
     && (limits.digits ? /^\d*$/ : /^[ -~]*$/).test(value) ? null : { range: true };
   if (limits.kind !== "number") return null;
   if (!Number.isFinite(value) || value < limits.low || value > limits.high) return { range: true };
-  for (const chain of names.chains) for (let i = 0; i < chain.length - 1; i++) {
+  for (const chain of [...names.chains, b.heating ?? []]) for (let i = 0; i < chain.length - 1; i++) {
     const [low, high] = [chain[i], chain[i + 1]], at = b.settings;
     if (key === low && at[high] != null && value >= at[high]) return { text: "Must stay below “{n}” ({v}).", other: high };
     if (key === high && at[low] != null && value <= at[low]) return { text: "Must stay above “{n}” ({v}).", other: low };
@@ -454,6 +462,7 @@ function askCommand(b, name) {
 }
 const OBJECTIONS = { model: "This file is for another model than this BMS.", series: "This file is for another hardware series than this BMS.",
   older: "This version is not newer than the one in the BMS.", expired: "JK gave this file an expiry date, now past." };
+const LOSES_SETTINGS = "With this version, the BMS will lose ALL its settings: it does not accept its present heating temperatures, and replaces everything by JK's own settings for LTO cells: 40 Ah, 2.7 V per cell. Write yours down first, also unplug the CAN cable of the inverter, and put them all back before using the battery again.";
 function askFirmware(b) {
   let file = null;
   const input = el("input", { type: "file", accept: ".jkbms" }), result = el("div");
@@ -477,7 +486,8 @@ function askFirmware(b) {
     try { file = await call(`api/firmware?battery=${encodeURIComponent(b.id)}`, input.files[0]); } catch { file = { valid: false }; }
     const found = file.objections ?? [], waivable = found.length && found.every(([, w]) => w);
     result.replaceChildren(...(file.valid ? [alertLine(found.length ? (waivable ? "warning" : "critical") : "good",
-      t("In the file: {m}, version {v}, {d}", { m: file.model, v: file.version, d: file.built })), ...found.map(([k]) => el("p", {}, t(OBJECTIONS[k])))]
+      t("In the file: {m}, version {v}, {d}", { m: file.model, v: file.version, d: file.built })), ...found.map(([k]) => el("p", {}, t(OBJECTIONS[k]))),
+      file.loses_settings && (!found.length || waivable) && alertLine("critical", t(LOSES_SETTINGS))].filter(Boolean)
       : [alertLine("critical", t("This is not a JK firmware file, or it is damaged."))]));
     forceLine.hidden = !waivable; check();
   });
@@ -522,7 +532,7 @@ async function refresh() {
     if (message?.text === t("The app does not answer.")) message = null;
     const flash = state.flash;
     if (flash?.outcome && flashShown === "running") {
-      const done = { done: t("Done: version {v} is running.", { v: flash.version }), unchanged: t("The BMS did not start it. Its former firmware is still running."), invalid: t("Nothing was sent: this firmware does not suit this BMS.") };
+      const done = { done: `${t("Done: version {v} is running.", { v: flash.version })} ${t("Check all its settings before using the battery again.")}`, unchanged: t("The BMS did not start it. Its former firmware is still running."), invalid: t("Nothing was sent: this firmware does not suit this BMS.") };
       message = { level: LEVELS[flash.outcome] ?? "warning", text: `${t("Firmware update")}. ${done[flash.outcome] ?? t(OUTCOMES[flash.outcome])}` };
     }
     flashShown = flash ? (flash.outcome ? "ended" : "running") : null;

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import enum
 import time
 from dataclasses import dataclass, field
 
@@ -13,6 +14,15 @@ STALE_LISTENING, STALE_ASKING = 45.0, 12.0
 TEMPERATURES = ("temp_mos", "temp_1", "temp_2", "temp_3", "temp_4", "temp_5")
 
 
+class Locked(enum.Enum):
+    """Why nothing can be changed on a board through this connection."""
+
+    BUS = "bus"  # not said to lead to a single board
+    MASTER = "master"  # somebody else asks on it
+    SEVERAL = "several"  # other boards answer on it
+    SOON = "soon"  # not open for long enough to be sure of the above
+
+
 @dataclass
 class Battery:
     address: int
@@ -21,7 +31,9 @@ class Battery:
     info: dict = field(default_factory=dict)
     updated: float = 0.0  # time.monotonic() of the last runtime table
     asked: bool = False  # it answered us, rather than being overheard on a bus
-    changeable: bool = False  # its settings may be changed through this connection
+    every: float = 0.0  # seconds between two requests, when it is asked
+    locked: Locked | None = Locked.BUS
+    unlocks_at: float = 0.0  # time.monotonic() at which SOON ends
     source: int = 0  # which connection it came through
     suffix: str = ""  # tells apart two batteries of the same address
 
@@ -35,7 +47,12 @@ class Battery:
 
     @property
     def fresh(self) -> bool:
-        return self.age() <= (STALE_ASKING if self.asked else STALE_LISTENING)
+        return self.age() <= (max(STALE_ASKING, 3 * self.every) if self.asked else STALE_LISTENING)
+
+    @property
+    def changeable(self) -> bool:
+        """Its settings may be changed through this connection."""
+        return self.locked is None
 
     @property
     def key(self) -> tuple:

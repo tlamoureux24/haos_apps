@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 - 2026-12-29
+
+- The firmware window says when an update will make the BMS lose all its settings. This always happens between 15.39 and 15.41: the first wants the heating to start above the temperature at which it stops, the second below it, and a BMS that finds one wrong setting when it starts replaces them all.
+- The two heating temperatures can only be set in the order the firmware of the BMS accepts.
+- When settings, commands or the log are locked, the page gives the exact reason, with the time left if it is only a matter of waiting.
+
 ## 0.1.1 - 2026-12-27
 
 - The watchdog of Home Assistant no longer fills the log with `ConnectionResetError`. These errors had no effect on the measurements, but hid the useful messages.

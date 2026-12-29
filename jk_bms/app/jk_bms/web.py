@@ -81,6 +81,8 @@ def shown(seen: Seen) -> dict:
     return {
         "id": seen.id, "name": seen.name, "address": b.address, "asked": b.asked, "fresh": b.fresh,
         "age": round(b.age()) if math.isfinite(b.age()) else None, "changeable": b.changeable and b.fresh,
+        "locked": b.locked and b.locked.value, "unlocks_in": max(1, math.ceil(b.unlocks_at - time.monotonic())),
+        "heating": C.heating_order(b.info.get("firmware")),
         "runtime": b.runtime, "info": {k: v for k, v in b.info.items() if k not in C.SECRET}, "settings": settings,
         "cells": b.cells, "average": b.cell_average, "spread": b.cell_spread, "temperatures": b.temperatures,
         "soc": b.soc, "to_charge": b.to_charge, "power": b.power, "alarms": b.alarm_bits, "warnings": b.warning_bits,
@@ -172,8 +174,9 @@ class Page:
         token = secrets.token_urlsafe(16)
         with self._lock:
             self._firmware = token, time.monotonic(), new
-        info = seen.battery.info
-        return {"valid": True, "token": token, "model": new.model, "version": new.version, "built": new.built,
+        info, settings = seen.battery.info, seen.battery.settings
+        return {"valid": True, "loses_settings": C.loses_settings(settings | info, new.version), "token": token,
+                "model": new.model, "version": new.version, "built": new.built,
                 "objections": F.objections(new, info.get("model", ""), info.get("firmware", ""))}
 
     def flash(self, asked: dict, who: str) -> dict:

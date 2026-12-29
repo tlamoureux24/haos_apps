@@ -16,6 +16,14 @@ const PAGE_FRENCH = {
   "waiting": "en attente", "listening": "à l'écoute", "unknown_traffic": "trafic inconnu", "scanning": "recherche",
   "asking": "en lecture", "nobody": "aucun BMS ne répond", "lost": "connexion perdue",
   "Unknown battery.": "Batterie inconnue.",
+  "Locked: another master is asking on this channel. Unplug the link to the other BMS, then restart this app.":
+    "Verrouillé : un autre maître interroge sur ce canal. Débranchez la liaison avec l'autre BMS, puis redémarrez cette app.",
+  "Locked: several BMS answer on this channel. It must lead to a single one, on its own port.":
+    "Verrouillé : plusieurs BMS répondent sur ce canal. Il doit mener à un seul, sur son propre port.",
+  "Locked: the BMS does not answer any more.": "Verrouillé : le BMS ne répond plus.",
+  "With this version, the BMS will lose ALL its settings: it does not accept its present heating temperatures, and replaces everything by JK's own settings for LTO cells: 40 Ah, 2.7 V per cell. Write yours down first, also unplug the CAN cable of the inverter, and put them all back before using the battery again.":
+    "Avec cette version, le BMS va perdre TOUS ses réglages : il n'accepte pas ses températures de chauffage actuelles et remplace tout par les réglages de JK pour des cellules LTO : 40 Ah, 2,7 V par cellule. Notez d'abord les vôtres, débranchez aussi le câble CAN de l'onduleur, et remettez-les tous avant de réutiliser la batterie.",
+  "Check all its settings before using the battery again.": "Vérifiez tous ses réglages avant de réutiliser la batterie.",
   "Nothing was sent: this battery is only heard on the bus, where nothing may be sent.":
     "Rien n'a été envoyé : cette batterie n'est entendue que sur le bus, où rien ne doit être émis.",
   "Nothing was sent: the BMS is not ready for a change. Try again in a moment.":

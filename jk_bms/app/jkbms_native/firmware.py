@@ -44,7 +44,7 @@ class Flash:
     force: bool = False
 
 
-def _version(text: str) -> tuple[int, int] | None:
+def parse_version(text: str) -> tuple[int, int] | None:
     parts = text.split(".")
     return (int(parts[0]), int(parts[1])) if len(parts) == 2 and all(map(str.isdecimal, parts)) else None
 
@@ -68,7 +68,7 @@ def load(data: bytes) -> Firmware:
     def text(at: int) -> str:
         return image[at : at + 16].split(b"\0", 1)[0].decode("ascii", "replace").strip()
 
-    if not _version(text(0x200)) or not text(0x250):
+    if not parse_version(text(0x200)) or not text(0x250):
         raise FirmwareError("header")
     stack, start = struct.unpack_from("<II", image)
     if stack >> 24 != 0x20 or start >> 24 != 0x08:  # not a program for this processor
@@ -80,7 +80,7 @@ def load(data: bytes) -> Firmware:
 def objections(firmware: Firmware, model: str, version: str, now: float | None = None) -> list[tuple[str, bool]]:
     """Why JK's application would refuse, and whether it lets one insist."""
     found = []
-    here, new = _version(version), _version(firmware.version)
+    here, new = parse_version(version), parse_version(firmware.version)
     if firmware.model != model:
         found.append(("model", False))
     if here is None or here[0] != new[0]:

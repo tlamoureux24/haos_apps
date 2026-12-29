@@ -6,7 +6,7 @@ talk over each other, so in automatic mode this listens first and only asks
 when the bus has stayed silent for longer than that.
 
 Anything is only ever changed on a connection said to lead to one BMS, where
-a single board answers and no master was heard. See :meth:`Monitor._may_change`.
+a single board answers and no master was heard. See :meth:`Monitor._locked`.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from . import changes as C
 from . import firmware as F
 from . import log as L
 from . import protocol as P
-from .model import Battery
+from .model import Battery, Locked
 
 QUIET_BEFORE_ASKING = 20.0
 REPLY_TIMEOUT = 0.35
@@ -152,7 +152,7 @@ class Monitor:
         self._on_battery = on_battery
         self._on_state = on_state
         self._quiet = quiet_before_asking
-        self._poll_every = poll_every
+        self.poll_every = poll_every  # may be changed at any time
         self._reply_timeout = reply_timeout
         self._on_change = on_change
         self._on_log = on_log
@@ -239,7 +239,9 @@ class Monitor:
     def _store(self, address: int, table: int, values: dict, asked: bool) -> None:
         battery = self.batteries.setdefault(address, Battery(address))
         battery.asked = asked
-        battery.changeable = asked and self._may_change(address)
+        battery.locked = self._locked(address) if asked else Locked.BUS
+        battery.unlocks_at = self._opened + self._quiet
+        battery.every = self.poll_every
         battery.update(table, values)
         if battery.updated:
             self._on_battery(battery)
@@ -252,7 +254,7 @@ class Monitor:
         details_due = 0.0
         scan_due = 0.0
         while not self._stop.is_set():
-            started = time.monotonic()
+            started, every = time.monotonic(), self.poll_every
             if not self._present and started >= scan_due:
                 self._say(State.SCANNING)
                 self._present = self._scan(link)
@@ -279,7 +281,9 @@ class Monitor:
                 self._present = []
             if self._must_step_back():
                 return
-            while (time.monotonic() - started < self._poll_every
+            unlocks_at = self._opened + self._quiet
+            while (time.monotonic() - started < every and every == self.poll_every
+                   and not started < unlocks_at <= time.monotonic()  # to say at once that it is
                    and self._wanted.empty() and not self._stop.wait(0.02)):
                 pass
 
@@ -362,15 +366,19 @@ class Monitor:
 
     # -- changing a setting ----------------------------------------------------
 
-    def _may_change(self, address: int) -> bool:
+    def _locked(self, address: int) -> Locked | None:
         """Never on a bus: only a board alone on a connection said to be its own,
         open for longer than a master can stay silent."""
-        return (
-            self._mode is Mode.ASK
-            and self._present == [address]
-            and not self._listener.master_seen
-            and time.monotonic() - self._opened >= self._quiet
-        )
+        if self._mode is not Mode.ASK:
+            return Locked.BUS
+        if self._listener.master_seen:
+            return Locked.MASTER
+        if self._present != [address]:
+            return Locked.SEVERAL
+        return Locked.SOON if time.monotonic() - self._opened < self._quiet else None
+
+    def _may_change(self, address: int) -> bool:
+        return self._locked(address) is None
 
     def _drop_requests(self) -> None:
         while not self._wanted.empty():
@@ -418,7 +426,8 @@ class Monitor:
         readable = key not in P.NOT_IN_REPLIES
         if readable and C.read(key, before) != change.old:
             return C.Outcome.MOVED
-        if C.problem(values, key, change.new):
+        known = self.batteries.get(address)
+        if C.problem(values | {"firmware": known and known.info.get("firmware")}, key, change.new):
             return C.Outcome.INVALID
         after = C.patched(key, before, change.new)
         request = C.request(address, key, after)

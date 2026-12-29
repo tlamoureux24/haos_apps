@@ -145,10 +145,43 @@ FRENCH = {
         "Un bus en écoute ne transporte pas ces informations.",
     "Settings": "Réglages",
     "Double-click a setting marked ✎ to change it.": "Double-clique sur un réglage marqué ✎ pour le modifier.",
-    "Changes need a connection set to a single BMS on its own port, open for {s} seconds with no other "
-    "master heard.":
-        "Pour modifier un réglage, il faut une connexion déclarée sur un seul BMS, ouverte depuis "
-        "{s} secondes sans qu'un maître ait été entendu.",
+    "Locked: this connection is not set to a single BMS. Disconnect, choose “{m}”, then connect again.":
+        "Verrouillé : cette connexion n'est pas déclarée sur un seul BMS. Déconnecte, choisis « {m} », "
+        "puis reconnecte.",
+    "Locked: another master is asking on this connection. Unplug the link to the other BMS, then "
+    "connect again.":
+        "Verrouillé : un autre maître interroge sur cette connexion. Débranche la liaison avec l'autre BMS, "
+        "puis reconnecte.",
+    "Locked: several BMS answer on this connection. Connect to a single one, on its own port.":
+        "Verrouillé : plusieurs BMS répondent sur cette connexion. Branche-toi sur un seul, sur son "
+        "propre port.",
+    "Locked for {s} more seconds, to make sure that no other master is on this connection.":
+        "Verrouillé encore {s} secondes, pour s'assurer qu'aucun autre maître n'est sur cette connexion.",
+    "Preferences": "Préférences",
+    "Preferences…": "Préférences…",
+    "Theme": "Thème",
+    "version {v}": "version {v}",
+    "Web page": "Page web",
+    "Like the desktop": "Comme le bureau",
+    "Light": "Clair",
+    "Dark": "Sombre",
+    "Language": "Langue",
+    "Like the system": "Comme le système",
+    "English": "English",
+    "Français": "Français",
+    "Ask the BMS every": "Interroger les BMS toutes les",
+    "On a bus that is only listened to, the master BMS sets the pace, about every 15 seconds.":
+        "Sur un bus seulement écouté, c'est le BMS maître qui donne le rythme, environ toutes les 15 secondes.",
+    "With this version, the BMS will lose ALL its settings: it does not accept its present heating "
+    "temperatures, and replaces everything by JK's own settings for LTO cells: 40 Ah, 2.7 V per cell. Write "
+    "yours down first, also unplug the CAN cable of the inverter, and put them all back before using the "
+    "battery again.":
+        "Avec cette version, le BMS va perdre TOUS ses réglages : il n'accepte pas ses températures de "
+        "chauffage actuelles et remplace tout par les réglages de JK pour des cellules LTO : 40 Ah, 2,7 V par "
+        "cellule. Note d'abord les tiens, débranche aussi le câble CAN de l'onduleur, et remets-les tous "
+        "avant de réutiliser la batterie.",
+    "Check all its settings before using the battery again.":
+        "Vérifie tous ses réglages avant de réutiliser la batterie.",
     "Nothing can be changed through the bus between the BMS, only on a BMS's own port.":
         "Rien ne peut être modifié par le bus entre les BMS, seulement sur le port propre d'un BMS.",
     "Changing the setting…": "Modification en cours…",
@@ -793,7 +826,14 @@ def system_language() -> str:
     return "fr" if (locale.getlocale()[0] or "").startswith("fr") else "en"
 
 
+LANGUAGES = [("system", "Like the system"), ("en", "English"), ("fr", "Français")]
 language = system_language()
+
+
+def use(wanted: str) -> None:
+    """Speak this language from now on: "en", "fr", or the one of the system."""
+    global language
+    language = wanted if wanted in ("en", "fr") else system_language()
 
 
 def t(text: str, **values) -> str:

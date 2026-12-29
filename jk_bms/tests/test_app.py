@@ -373,6 +373,7 @@ class Web(Installation):
         status, raw, _ = self.ask("GET", "/api/state")
         state = json.loads(raw)
         self.assertEqual(state["batteries"][0]["settings"]["settings_password"], True)
+        self.assertEqual({(b["locked"], b["changeable"]) for b in state["batteries"]}, {(None, True)})
         self.assertFalse(any(f'"{secret}"' in raw.decode() for secret in SECRETS))
         self.assertEqual(json.loads(self.ask("POST", "/api/passwords", {"battery": first.id})[1])["settings_password"],
                          "123456")
@@ -395,6 +396,34 @@ class Web(Installation):
             self.assertEqual(self.ask("POST", path, body)[0], 400, body)
         self.assertEqual(self.ask("POST", "/api/change", bytes(5000))[0], 413)
         self.assertEqual(json.loads(self.ask("POST", "/api/log", {"battery": first.id})[1])["outcome"], "done")
+
+    def holds(self, seen, board, info: dict, settings: dict):
+        """The board now has these values, and the app has read them."""
+        board.changed[P.INFO] |= info
+        board.changed[P.SETTINGS] |= settings
+        self.hub.submit(seen.id, lambda b: C.Command(b.address, "set_clock"), "t").done.wait(5)
+        until(lambda: (b := self.hub.find(seen.id).battery) and info.items() <= b.info.items()
+              and settings.items() <= b.settings.items())
+
+    def test_heating_temperatures(self):
+        """Their order depends on the firmware, and an update across 15.41 costs every setting."""
+        first, _ = self.ready()
+        board, path = self.converters[0].board.packs[0], f"/api/firmware?battery={first.id}"
+        original, web.F.load = web.F.load, lambda data: firmware(data.decode())
+        try:
+            for version, start, stop, wrong, lost in (("15.39", 60, 50, 40, {"15.38": False, "15.41": True}),
+                                                      ("15.41", 0, 10, 20, {"15.42": False, "15.39": True})):
+                self.holds(first, board, {"firmware": version}, {"heat_start": start, "heat_stop": stop})
+                asked = {"battery": first.id, "key": "heat_start", "old": start, "new": wrong}
+                self.assertEqual(json.loads(self.ask("POST", "/api/change", asked)[1]), {"outcome": "invalid"})
+                state = json.loads(self.ask("GET", "/api/state")[1])
+                battery = next(b for b in state["batteries"] if b["id"] == first.id)
+                self.assertEqual(battery["heating"][0], "heat_stop" if start > stop else "heat_start")
+                for new, expected in lost.items():
+                    answer = json.loads(self.ask("POST", path, new.encode())[1])
+                    self.assertEqual(answer["loses_settings"], expected, (version, new))
+        finally:
+            web.F.load = original
 
     def test_firmware(self):
         first, _ = self.ready()
@@ -436,7 +465,8 @@ class Strangers(Web):
         for path in ("/", "/health", "/api/state"):
             self.assertEqual(self.ask("GET", path)[0], 403)
 
-    test_change_and_refusals = test_firmware = lambda self: self.assertEqual(self.ask("POST", "/api/change", {})[0], 403)
+    test_change_and_refusals = test_firmware = test_heating_temperatures = (
+        lambda self: self.assertEqual(self.ask("POST", "/api/change", {})[0], 403))
 
 
 class Visitors(unittest.TestCase):
@@ -516,6 +546,7 @@ class Texts(unittest.TestCase):
         used |= set(re.findall(r'\? "([A-Z][^"]+)" : "', code)) | set(re.findall(r'" : "([A-Z][^"]+)"\)', code))
         for block in re.findall(r"const (?:REASONS|OUTCOMES|OBJECTIONS) = \{(.*?)\n?\};", code, re.DOTALL):
             used |= {v for v in re.findall(r':\s+"([^"]+)"', block)}
+        used |= set(re.findall(r'const LOSES_SETTINGS = "([^"]+)"', code))
         for heads in re.findall(r"table\(\[([^\]]*)\]", code):
             used |= set(re.findall(r'"([^"]+)"', heads))
         self.assertGreater(len(used), 120)

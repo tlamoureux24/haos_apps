@@ -1,8 +1,8 @@
 """What can be changed on a board, within what limits, and what became of it.
 
 The settings and limits are those of JK's own application; the order in which
-the voltages must stay is the one a 15.41 board checks itself. A board may
-still refuse some of them: the PB series takes its address from its switches.
+the settings must stay is the one a board checks itself. A board may still
+refuse some of them: the PB series takes its address from its switches.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import itertools
 from dataclasses import dataclass
 
 from . import protocol as P
+from .firmware import parse_version
 
 
 @dataclass(frozen=True)
@@ -124,6 +125,30 @@ CHAINS = (
 )
 
 
+def heating_order(version: str | None) -> tuple[str, str] | None:
+    """Which of the two heating temperatures stays below the other, if that is known.
+
+    Until 15.39 they raise and end an alarm of the battery being too warm. Since
+    15.41 they switch a heater on and off, so the order is the opposite one.
+    """
+    series, number = parse_version(version or "") or (0, 0)
+    if series != 15:
+        return None
+    return ("heat_start", "heat_stop") if number > 39 else ("heat_stop", "heat_start")
+
+
+def loses_settings(values: dict, version: str) -> bool:
+    """Whether a board with these settings replaces them all when it starts with this firmware.
+
+    A board that finds one of its settings wrong goes back to JK's own for all.
+    """
+    order, now = heating_order(version), heating_order(values.get("firmware"))
+    low, high = (values.get(key) for key in order or ("", ""))
+    if low is None or high is None:
+        return order is not None and now is not None and order != now
+    return low >= high
+
+
 class Outcome(enum.Enum):
     DONE = "done"  # read back, and it is what was asked
     ACCEPTED = "accepted"  # acknowledged, but the board does not let it be read back
@@ -164,7 +189,9 @@ class ReadLog:
 
 
 def problem(values: dict, key: str, new: float | str) -> tuple[str, str | None, float | str] | None:
-    """What forbids this value: ("range" | "below" | "above", other setting, its value)."""
+    """What forbids this value: ("range" | "below" | "above", other setting, its value).
+
+    ``values`` are the settings of the board, and its ``firmware``."""
     limits = EDITABLE[key]
     if isinstance(limits, Text):
         fits = limits.shortest <= len(new) <= limits.longest
@@ -174,7 +201,7 @@ def problem(values: dict, key: str, new: float | str) -> tuple[str, str | None, 
         return None if 0 <= new < 128 else ("range", None, new)
     if not limits.low <= new <= limits.high:
         return "range", None, new
-    for chain in CHAINS:
+    for chain in (*CHAINS, heating_order(values.get("firmware")) or ()):
         for low, high in itertools.pairwise(chain):
             if key == low and values.get(high) is not None and new >= values[high]:
                 return "below", high, values[high]
