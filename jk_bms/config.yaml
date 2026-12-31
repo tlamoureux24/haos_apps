@@ -1,6 +1,6 @@
 name: "JK BMS"
 slug: "jk_bms"
-version: "0.1.4"
+version: "0.1.5"
 description: "Monitor and configure JK BMS batteries over RS485, through a network converter"
 url: "https://github.com/tlamoureux24/haos_apps/tree/main/jk_bms"
 image: "ghcr.io/tlamoureux24/{arch}-jk_bms"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5 - 2026-12-31
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `sqlite-libs` `3.54.1-r1` → `3.54.1-r2`
+
 ## 0.1.4 - 2026-12-29
 
 - With an update interval of 1 second, each battery was still read every 2 seconds. It is now read, sent to Home Assistant and shown on the page every second. The batteries are read at the same time, each on its own channel. With a longer interval they are still read every 2 seconds, so that alarms are not delayed.

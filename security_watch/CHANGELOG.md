@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 - 2026-12-31
+
+- Rebuild on the current Home Assistant base image to pick up Alpine
+  package updates. The App code is unchanged.
+  - `sqlite-libs` `3.54.1-r1` → `3.54.1-r2`
+
 ## 0.1.2 - 2026-12-18
 
 - A serious Home Assistant Core flaw now advises updating at once and, until then, stopping Nginx Proxy Manager to cut access from the Internet (VPN still available). Before, the workaround was only "update", which leaves Home Assistant reachable through NPM until the update is done.
