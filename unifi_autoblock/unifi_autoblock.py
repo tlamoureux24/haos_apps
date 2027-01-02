@@ -37,6 +37,7 @@ API_KEY_KEY_PATH = "/data/unifi_api_key.key"
 LIST_TYPE = "IPV4_ADDRESSES"
 ITEM_TYPE = "IP_ADDRESS"
 MANAGED_VERSION = 1
+PERMANENT_BAN_TTL_DAYS = 0
 WEBHOOK_PORT = 37989
 INGRESS_PORT = 8099
 HISTORY_LIMIT = 1000
@@ -739,15 +740,32 @@ def validate_traffic_list(data: dict[str, Any], config: Config) -> list[dict[str
     return validated
 
 
+def ban_expires_at(now: dt.datetime, ttl_days: int) -> str | None:
+    """Return the expiration date of a ban, or None when bans are permanent."""
+    if ttl_days == PERMANENT_BAN_TTL_DAYS:
+        return None
+    return isoformat(now + dt.timedelta(days=ttl_days))
+
+
 def remove_expired_managed_items(
     items: list[dict[str, str]],
     state: dict[str, Any],
     now: dt.datetime,
+    ttl_days: int,
+    attacking_ip: str,
 ) -> tuple[list[dict[str, str]], list[str]]:
+    if ttl_days == PERMANENT_BAN_TTL_DAYS:
+        return items, []
+
     managed_ips = state.get("managed_ips", {})
     expired = []
     for ip, record in list(managed_ips.items()):
+        # An IP that is attacking again gets its ban renewed, never expired.
+        if ip == attacking_ip:
+            continue
         try:
+            if record["expires_at"] is None:
+                continue
             expires_at = parse_iso(record["expires_at"])
         except (KeyError, ValueError, TypeError):
             expires_at = now
@@ -782,7 +800,9 @@ def process_event(event: dict[str, Any], config: Config, client: UniFiClient) ->
 
         traffic_list = client.get_traffic_list()
         items = validate_traffic_list(traffic_list, config)
-        items, expired = remove_expired_managed_items(items, state, now)
+        items, expired = remove_expired_managed_items(
+            items, state, now, config.ban_ttl_days, source_ip
+        )
 
         existing_ips = {item["value"] for item in items}
         if source_ip in existing_ips:
@@ -790,7 +810,7 @@ def process_event(event: dict[str, Any], config: Config, client: UniFiClient) ->
                 record = state["managed_ips"][source_ip]
                 record["last_seen"] = isoformat(now)
                 record["hit_count"] = int(record.get("hit_count", 0)) + 1
-                record["expires_at"] = isoformat(now + dt.timedelta(days=config.ban_ttl_days))
+                record["expires_at"] = ban_expires_at(now, config.ban_ttl_days)
                 record["last_details"] = details
 
             if expired:
@@ -830,7 +850,7 @@ def process_event(event: dict[str, Any], config: Config, client: UniFiClient) ->
 
         record_expired_history(expired)
 
-        expires_at = isoformat(now + dt.timedelta(days=config.ban_ttl_days))
+        expires_at = ban_expires_at(now, config.ban_ttl_days)
         state["managed_ips"][source_ip] = {
             "first_seen": isoformat(now),
             "last_seen": isoformat(now),

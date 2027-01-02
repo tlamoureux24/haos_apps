@@ -34,7 +34,7 @@ configuration:
     description: Ignore les événements UniFi dont la sévérité est inférieure à cette valeur. Laisser 0 pour tout accepter.
   ban_ttl_days:
     name: Durée du bannissement
-    description: Nombre de jours avant expiration des entrées gérées par l'app.
+    description: Nombre de jours avant expiration des entrées gérées par l'app. Mettre 0 pour un bannissement permanent.
   allowlist_cidrs:
     name: CIDR en allowlist
     description: CIDR publics optionnels à ne jamais bloquer. Les IP locales, privées, loopback, link-local, multicast et réservées sont déjà ignorées automatiquement.
