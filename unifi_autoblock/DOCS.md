@@ -67,7 +67,7 @@ Content: Default Content
 | `allowed_destinations` | IP internes des services protégés. Vide accepte toute IP de destination dans les événements IDS/IPS valides. |
 | `allowed_destination_ports` | Ports des services protégés dans les événements IDS/IPS, défaut `443`. Plusieurs ports sont acceptés, par exemple `80` et `443`. Ce n'est pas le port webhook de l'app. |
 | `min_severity` | Ignore les événements UniFi sous cette sévérité. Garder `0` pour tout accepter. |
-| `ban_ttl_days` | Nombre de jours avant expiration des entrées gérées par l'app. Les entrées manuelles UniFi sont conservées. |
+| `ban_ttl_days` | Nombre de jours avant expiration des entrées gérées par l'app. `0` rend les bannissements permanents. Les entrées manuelles UniFi sont conservées. |
 | `allowlist_cidrs` | CIDR publics optionnels à ne jamais bloquer. Les plages locales et non publiques sont ignorées automatiquement. |
 | `log_level` | `debug`, `info`, `warning` ou `error`. |
 
@@ -179,7 +179,7 @@ Content: Default Content
 | `allowed_destinations` | Internal IPs of protected services. Empty accepts any destination IP from valid IDS/IPS events. |
 | `allowed_destination_ports` | Protected service ports from IDS/IPS events, default `443`. Multiple ports are supported, for example `80` and `443`. This is not the app webhook port. |
 | `min_severity` | Ignore UniFi events below this severity. Keep `0` to accept all severities. |
-| `ban_ttl_days` | Days before app-managed entries expire. Manual UniFi list entries are preserved. |
+| `ban_ttl_days` | Days before app-managed entries expire. `0` makes bans permanent. Manual UniFi list entries are preserved. |
 | `allowlist_cidrs` | Optional public CIDRs that must never be blocked. Local and non-public ranges are ignored automatically. |
 | `log_level` | `debug`, `info`, `warning`, or `error`. |
 

@@ -174,6 +174,57 @@ class AutoblockTests(unittest.TestCase):
         app.process_event(event(), Config(), success)
         self.assertEqual(["expired", "already_present"], [entry["action"] for entry in self.history()])
 
+    def save_managed(self, **expirations):
+        app.save_json_file(app.STATE_PATH, {
+            "version": 1,
+            "managed_ips": {
+                ip.replace("_", "."): {"expires_at": value, "hit_count": 1}
+                for ip, value in expirations.items()
+            },
+        })
+
+    def managed(self):
+        return app.load_state()["managed_ips"]
+
+    def test_expired_ip_attacking_again_is_renewed(self):
+        self.save_managed(**{"8_8_8_8": "2000-01-01T00:00:00+00:00"})
+        client = Client([traffic_list(["8.8.8.8"])])
+        result = app.process_event(event(), Config(), client)
+        self.assertEqual("already_present", result["status"])
+        self.assertEqual([], result["expired_removed"])
+        self.assertEqual([], client.updates)
+        self.assertGreater(app.parse_iso(self.managed()["8.8.8.8"]["expires_at"]), app.utc_now())
+        self.assertEqual(2, self.managed()["8.8.8.8"]["hit_count"])
+        self.assertEqual(["already_present"], [entry["action"] for entry in self.history()])
+
+    def test_expired_ip_removed_by_hand_is_blocked_again(self):
+        self.save_managed(**{"8_8_8_8": "2000-01-01T00:00:00+00:00"})
+        client = Client([traffic_list([]), traffic_list(["8.8.8.8"])])
+        self.assertEqual("blocked", app.process_event(event(), Config(), client)["status"])
+        self.assertGreater(app.parse_iso(self.managed()["8.8.8.8"]["expires_at"]), app.utc_now())
+        self.assertEqual(["blocked"], [entry["action"] for entry in self.history()])
+
+    def test_zero_ttl_bans_permanently_and_expires_nothing(self):
+        config = Config()
+        config.ban_ttl_days = 0
+        self.save_managed(**{"9_9_9_9": "2000-01-01T00:00:00+00:00"})
+        client = Client([traffic_list(["9.9.9.9"]), traffic_list(["9.9.9.9", "8.8.8.8"])])
+        result = app.process_event(event(), config, client)
+        self.assertEqual("blocked", result["status"])
+        self.assertEqual([], result["expired_removed"])
+        self.assertEqual(
+            ["9.9.9.9", "8.8.8.8"], [item["value"] for item in client.updates[0]["items"]]
+        )
+        self.assertIsNone(self.managed()["8.8.8.8"]["expires_at"])
+        self.assertIsNone(app.fire_homeassistant_event.call_args.args[1]["expires_at"])
+
+    def test_permanent_ban_survives_a_new_ttl_until_it_attacks_again(self):
+        self.save_managed(**{"9_9_9_9": None})
+        app.process_event(event(), Config(), Client([traffic_list(["9.9.9.9", "8.8.8.8"])]))
+        self.assertIsNone(self.managed()["9.9.9.9"]["expires_at"])
+        app.process_event(event("9.9.9.9"), Config(), Client([traffic_list(["9.9.9.9", "8.8.8.8"])]))
+        self.assertIsNotNone(self.managed()["9.9.9.9"]["expires_at"])
+
     def test_history_is_persistent_and_bounded(self):
         for index in range(1002):
             app.append_history("expired", f"198.51.100.{index}")

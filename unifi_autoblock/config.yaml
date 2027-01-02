@@ -1,6 +1,6 @@
 name: "UniFi Autoblock"
 slug: "unifi_autoblock"
-version: "0.5.13"
+version: "0.6.0"
 description: "Block IDS/IPS attacker IPs by updating a UniFi traffic matching list"
 url: "https://github.com/tlamoureux24/haos_apps/tree/main/unifi_autoblock"
 image: "ghcr.io/tlamoureux24/{arch}-unifi_autoblock"
@@ -57,7 +57,7 @@ schema:
   allowed_destination_ports:
     - str
   min_severity: "int(0,10)"
-  ban_ttl_days: "int(1,3650)"
+  ban_ttl_days: "int(0,3650)"
   allowlist_cidrs:
     - str
   log_level: "list(debug|info|warning|error)"

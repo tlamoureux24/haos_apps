@@ -20,6 +20,8 @@ The app is designed for local-only deployments with UniFi Network API keys. It d
 
 Existing manual entries are preserved. TTL cleanup only applies to IPs that UniFi Autoblock added and tracks in `/data/state.json`.
 
+With `ban_ttl_days: 0`, the app no longer removes any IP, including those banned earlier with an expiration date. If you later set a duration again, IPs banned while the value was `0` stay permanent until they attack again, and earlier expiration dates apply again. In the Home Assistant event, `expires_at` is `null` for a permanent ban.
+
 ## Ingress History
 
 Open UniFi Autoblock from the Home Assistant sidebar to view its read-only action history. The page lists the latest confirmed bans, repeat alerts for IPs already blocked, and expired managed IPs, newest first. It offers French/English and light/dark display preferences stored only in the browser.
@@ -119,7 +121,7 @@ If you change the mapped host port in the Home Assistant app network settings, r
 | `allowed_destinations` | No | empty | Internal IPs of protected services, for example the reverse proxy IP. Empty accepts any destination IP from valid UniFi IDS/IPS events. |
 | `allowed_destination_ports` | Yes | `443` | Protected service ports to accept from UniFi IDS/IPS events. This is `parameters.dpt`, the attacked service port, not the app webhook port. Multiple ports can be entered, for example `80` and `443`. |
 | `min_severity` | Yes | `0` | Ignore UniFi events below this severity. Keep `0` to accept all severities. |
-| `ban_ttl_days` | Yes | `30` | Number of days before app-managed entries expire. Manual UniFi list entries are not expired by the app. |
+| `ban_ttl_days` | Yes | `30` | Number of days before app-managed entries expire (`0` to `3650`). `0` makes bans permanent. Manual UniFi list entries are not expired by the app. |
 | `allowlist_cidrs` | No | empty | Optional public CIDRs that must never be blocked. Local and non-public ranges are already ignored automatically. |
 | `log_level` | Yes | `info` | App log verbosity: `debug`, `info`, `warning`, or `error`. |
 

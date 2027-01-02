@@ -34,7 +34,7 @@ configuration:
     description: Ignore UniFi events below this severity. Keep 0 to accept all severities.
   ban_ttl_days:
     name: Ban TTL days
-    description: Number of days before app-managed entries expire.
+    description: Number of days before app-managed entries expire. Set to 0 for permanent bans.
   allowlist_cidrs:
     name: Allowlist CIDRs
     description: Optional public CIDRs that must never be blocked. Local, private, loopback, link-local, multicast, and reserved IPs are already ignored automatically.

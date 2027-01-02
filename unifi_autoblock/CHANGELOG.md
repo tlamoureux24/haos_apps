@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+- `ban_ttl_days` now accepts `0` for permanent bans. While it is set to `0`,
+  the App never removes an IP from the UniFi list, including IPs banned
+  earlier with an expiration date. `expires_at` is then `null` in the
+  `unifi_autoblock_ip_banned` event.
+- Renew the ban when an expired IP that is still in the UniFi list attacks
+  again. The App previously failed with `UniFi expiration verification failed`,
+  recorded nothing in the history, and unblocked that IP at the next alert
+  from another address.
+
 ## 0.5.13
 
 - Rebuild on the current Home Assistant base image to pick up Alpine

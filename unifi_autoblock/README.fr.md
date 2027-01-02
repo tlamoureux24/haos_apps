@@ -20,6 +20,8 @@ L'app est conçue pour une installation 100 % locale avec les clés API UniFi Ne
 
 Les entrées manuelles existantes sont conservées. Le nettoyage TTL ne s'applique qu'aux IP ajoutées par UniFi Autoblock et suivies dans `/data/state.json`.
 
+Avec `ban_ttl_days: 0`, l'app ne retire plus aucune IP, y compris celles bannies auparavant avec une date d'expiration. Si vous remettez ensuite une durée, les IP bannies pendant que la valeur était `0` restent permanentes jusqu'à leur prochaine attaque ; les dates d'expiration antérieures s'appliquent de nouveau. Dans l'événement Home Assistant, `expires_at` vaut `null` pour un bannissement permanent.
+
 ## Historique Ingress
 
 Ouvrez UniFi Autoblock depuis la barre latérale Home Assistant pour consulter son historique en lecture seule. La page présente, du plus récent au plus ancien, les bannissements confirmés, les nouvelles alertes concernant des IP déjà bannies et les IP gérées arrivées à expiration. Les préférences français/anglais et clair/sombre sont conservées uniquement dans le navigateur.
@@ -119,7 +121,7 @@ Si vous changez le port hôte mappé dans les paramètres réseau de l'app Home 
 | `allowed_destinations` | Non | vide | IP internes des services protégés, par exemple l'IP du reverse proxy. Vide accepte toute IP de destination depuis les événements IDS/IPS UniFi valides. |
 | `allowed_destination_ports` | Oui | `443` | Ports des services protégés à accepter dans les événements IDS/IPS UniFi. Il s'agit de `parameters.dpt`, le port attaqué, pas le port webhook de l'app. Plusieurs ports peuvent être saisis, par exemple `80` et `443`. |
 | `min_severity` | Oui | `0` | Ignore les événements UniFi sous cette sévérité. Garder `0` pour tout accepter. |
-| `ban_ttl_days` | Oui | `30` | Nombre de jours avant expiration des entrées gérées par l'app. Les entrées manuelles UniFi ne sont pas expirées par l'app. |
+| `ban_ttl_days` | Oui | `30` | Nombre de jours avant expiration des entrées gérées par l'app (`0` à `3650`). `0` rend les bannissements permanents. Les entrées manuelles UniFi ne sont pas expirées par l'app. |
 | `allowlist_cidrs` | Non | vide | CIDR publics optionnels à ne jamais bloquer. Les plages locales et non publiques sont déjà ignorées automatiquement. |
 | `log_level` | Oui | `info` | Verbosité des logs : `debug`, `info`, `warning` ou `error`. |
 
